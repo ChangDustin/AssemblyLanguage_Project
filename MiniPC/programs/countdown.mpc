@@ -1,0 +1,8 @@
+; countdown.mpc — 企劃書第 4 頁：用迴圈證明可程式化，輸出 3, 2, 1
+    MOVI R0, 3          ; counter
+    MOVI R1, 1          ; decrement
+loop:
+    OUT  R0
+    SUB  R0, R1         ; R0 = R0 - 1，結果為 0 時 ZF = 1
+    JNZ  loop           ; ZF = 0 就跳回 loop
+    HALT

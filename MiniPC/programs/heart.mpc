@@ -1,0 +1,40 @@
+; heart.mpc — 選配亮點：在 VRAM (E0h–F3h, 16x10) 畫一顆愛心
+; 每列 2 bytes，bit 7 = 最左邊的像素。CPU 只用 MOVI + STORE 就能繪圖，不需要 GPU。
+
+    MOVI  R0, 01Ch      ; row 1: ...XXX..
+    STORE R0, [0E2h]
+    MOVI  R0, 038h      ; row 1: ..XXX...
+    STORE R0, [0E3h]
+    MOVI  R0, 03Eh      ; row 2: ..XXXXX.
+    STORE R0, [0E4h]
+    MOVI  R0, 07Ch      ; row 2: .XXXXX..
+    STORE R0, [0E5h]
+    MOVI  R0, 03Fh      ; row 3: ..XXXXXX
+    STORE R0, [0E6h]
+    MOVI  R0, 0FCh      ; row 3: XXXXXX..
+    STORE R0, [0E7h]
+    MOVI  R0, 03Fh      ; row 4: ..XXXXXX
+    STORE R0, [0E8h]
+    MOVI  R0, 0FCh      ; row 4: XXXXXX..
+    STORE R0, [0E9h]
+    MOVI  R0, 01Fh      ; row 5: ...XXXXX
+    STORE R0, [0EAh]
+    MOVI  R0, 0F8h      ; row 5: XXXXX...
+    STORE R0, [0EBh]
+    MOVI  R0, 00Fh      ; row 6: ....XXXX
+    STORE R0, [0ECh]
+    MOVI  R0, 0F0h      ; row 6: XXXX....
+    STORE R0, [0EDh]
+    MOVI  R0, 007h      ; row 7: .....XXX
+    STORE R0, [0EEh]
+    MOVI  R0, 0E0h      ; row 7: XXX.....
+    STORE R0, [0EFh]
+    MOVI  R0, 003h      ; row 8: ......XX
+    STORE R0, [0F0h]
+    MOVI  R0, 0C0h      ; row 8: XX......
+    STORE R0, [0F1h]
+    MOVI  R0, 001h      ; row 9: .......X
+    STORE R0, [0F2h]
+    MOVI  R0, 080h      ; row 9: X.......
+    STORE R0, [0F3h]
+    HALT

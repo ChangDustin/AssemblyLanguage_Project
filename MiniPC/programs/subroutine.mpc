@@ -1,0 +1,24 @@
+; subroutine.mpc — 堆疊與副程式示範：CALL 同一個乘法副程式兩次，輸出 12, 30
+; mul：R2 = R0 x R1（重複相加）。進去先 PUSH 保存 R1、R3，出來前 POP 還原，
+;      跟 x86 cdecl「被呼叫者要保存 EBX/ESI/EDI」是同一個觀念。
+    MOVI R0, 3
+    MOVI R1, 4
+    CALL mul            ; 返回位址 03h 推入堆疊，跳到 mul
+    OUT  R2             ; 12
+    MOVI R0, 5
+    MOVI R1, 6
+    CALL mul            ; 這次推入 07h
+    OUT  R2             ; 30
+    HALT
+mul:
+    PUSH R1             ; 保存呼叫者的 R1、R3
+    PUSH R3
+    MOVI R2, 0
+    MOVI R3, 1
+mul_loop:
+    ADD  R2, R0
+    SUB  R1, R3
+    JNZ  mul_loop
+    POP  R3             ; 後進先出：反順序還原
+    POP  R1
+    RET                 ; 從堆疊彈出返回位址

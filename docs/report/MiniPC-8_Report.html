@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MiniPC-8 — Final Project Report</title>
+<style>
+  @page { size: A4; margin: 17mm 17mm 18mm 17mm;
+          @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #7a8394; } }
+  @page :first { @bottom-center { content: none; } }
+  :root { --ink: #1d2330; --muted: #5b6576; --rule: #d5dae3; --accent: #0e7c86; --amber: #d9961a;
+          --asm-bg: #fff4dc; --asm: #c9850f; --c-bg: #e6f0fb; --c: #3a78c2; --py-bg: #e8f6ec; --py: #2e9a55; }
+  /* Fonts: YaHei, not JhengHei (Edge PDFs store JhengHei's 齊 as the radical U+2FD1); Consolas, not Cascadia Mono (variable font, embedded as Type 3). */
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; color: var(--ink); font: 10pt/1.46 Cambria, Georgia, "Microsoft YaHei", serif; }
+  h1, h2, h3, .sans, table, figcaption, .stat, .cover-meta { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  h2 { font-size: 15pt; color: var(--accent); margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.2pt solid var(--accent);
+       break-after: avoid; }
+  h2 .num { color: var(--amber); margin-right: 6pt; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  p code, li code, td code { white-space: nowrap; }   /* keep "LDR Rd,[Rs]" in one piece */
+  .isa code { display: inline-block; margin: 0 4pt 2pt 0; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 2.5pt; }
+  code, pre, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; }
+  code { background: #f1f3f6; padding: 0 2.5pt; border-radius: 2pt; }
+  pre { background: #1d2330; color: #e7ebf2; padding: 7pt 9pt; border-radius: 4pt; line-height: 1.38; margin: 4pt 0 9pt;
+        white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+  pre .c { color: #8fa1b8; } pre .k { color: #f5c26b; } pre .l { color: #7fd1d8; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.35; margin: 4pt 0 10pt; break-inside: avoid; }
+  th { text-align: left; background: #eef2f6; color: var(--ink); font-weight: 600; border-bottom: 1pt solid #9aa5b5; padding: 3pt 5pt; }
+  td { border-bottom: 0.6pt solid var(--rule); padding: 2.6pt 5pt; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  figure { margin: 6pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; border-radius: 3pt; border: 0.6pt solid #2a3140; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 4pt; line-height: 1.4; }
+  figcaption b { color: var(--ink); }
+  .tag { display: inline-block; font: 600 7.4pt "Segoe UI", sans-serif; padding: 0 4pt; border-radius: 2pt; border: 0.6pt solid; }
+  .asm { background: var(--asm-bg); color: #8a5a06; border-color: var(--asm); }
+  .cl  { background: var(--c-bg); color: #24518a; border-color: var(--c); }
+  .py  { background: var(--py-bg); color: #1f6e3c; border-color: var(--py); }
+  .note { border-left: 3pt solid var(--amber); background: #fbf7ee; padding: 5pt 9pt; margin: 6pt 0 10pt; font-size: 9.4pt; break-inside: avoid; }
+  kbd { font: 600 8pt "Segoe UI", sans-serif; border: 0.6pt solid #9aa5b5; border-bottom-width: 1.4pt; border-radius: 2pt;
+        padding: 0 3pt; background: #f7f8fa; }
+  .page-break { break-before: page; }
+  @media screen {
+    html { background: #e7eaef; }
+    body { width: 210mm; margin: 16px auto; padding: 17mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+    .page-break { margin-top: 24mm; }
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+  .zh { font-family: "Microsoft YaHei", sans-serif; white-space: nowrap; }
+
+  /* cover */
+  .badge { display: inline-block; background: var(--amber); color: #1d2330; font: 700 10pt "Segoe UI", sans-serif;
+           padding: 2pt 8pt; border-radius: 3pt; letter-spacing: 0.5pt; }
+  .cover h1 { font-size: 34pt; line-height: 1.05; margin: 10pt 0 4pt; color: var(--ink); letter-spacing: -0.5pt; }
+  .cover .sub { font: 400 14pt "Segoe UI", sans-serif; color: var(--muted); margin: 0 0 14pt; }
+  .cover-meta { font-size: 10pt; color: var(--muted); margin-bottom: 10pt; }
+  .team { width: auto; min-width: 60%; font-size: 10pt; margin: 2pt 0 14pt; }
+  .team td { border-bottom: 0.6pt solid var(--rule); padding: 3pt 10pt 3pt 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt; margin: 12pt 0 0; }
+  .stat { border: 0.8pt solid var(--rule); border-top: 2.4pt solid var(--accent); border-radius: 3pt; padding: 6pt 8pt; }
+  .stat b { display: block; font-size: 17pt; color: var(--ink); line-height: 1.15; }
+  .stat span { font-size: 8.4pt; color: var(--muted); line-height: 1.3; display: block; }
+  .toc { columns: 2; font: 9.4pt/1.6 "Segoe UI", sans-serif; margin: 4pt 0 0; padding-left: 16pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div><span class="badge">MiniPC-8</span></div>
+  <h1>An 8-bit computer whose<br>CPU is written in x86 assembly</h1>
+  <p class="sub">Assembly Language — Final Project Report</p>
+  <table class="team">
+    <tr><td colspan="2"><b>Member A</b></td><td>Team leader — CPU core, interrupts, front panel, verification, integration</td></tr>
+    <tr><td colspan="2"><b>Member B</b></td><td>ALU, memory &amp; peripherals, toolchain (assembler, loader, disassembler)</td></tr>
+  </table>
+  <p class="cover-meta">December 2026 · Windows / Visual Studio 2022 (MASM 32-bit, MSVC) · Python 3</p>
+  <figure style="margin:0">
+    <img src="img/panel_add.png" alt="MiniPC-8 front panel">
+    <figcaption><b>The MiniPC-8 front panel</b> right after the CPU executed <code>ADD R0, R1</code>: register LEDs, the ALU working
+    the sum in binary, the bus lamps that were active, and a register-transfer explanation of the fetch, decode and execute stages.</figcaption>
+  </figure>
+  <div class="stats">
+    <div class="stat"><b>32</b><span>instructions, 5 addressing modes, Z and C flags, keyboard interrupt with IRET</span></div>
+    <div class="stat"><b>796</b><span>lines of MASM: the CPU, ALU, memory and I/O are all x86 assembly</span></div>
+    <div class="stat"><b>145</b><span>instructions of Snake, written in our own instruction set and played with the arrow keys</span></div>
+    <div class="stat"><b>10<sup>6</sup></b><span>fuzzed instructions against an independent C model: 0 mismatches</span></div>
+    <div class="stat"><b>8 / 8</b><span>planted bugs caught: mutation testing shows the fuzzer really finds CPU bugs</span></div>
+    <div class="stat"><b>≈ 100 MIPS</b><span>about 300× an Intel 8086, measured with <code>--bench</code></span></div>
+  </div>
+</section>
+
+<!-- ============================== CONTENTS ============================== -->
+<section class="page-break">
+<h2 style="margin-top:0">Abstract</h2>
+<p>MiniPC-8 is a complete small computer built in software: a CPU with four 8-bit registers, a 256-instruction
+    ROM, 256 bytes of RAM, a keyboard, a random-number generator, a 16 × 10 pixel screen and a 7-segment display. Its control unit,
+    ALU, memory and peripherals are written in 32-bit x86 assembly (MASM); a C program shows the machine as a physical front panel
+    in which every LED, lamp and memory cell reflects the real internal state, and a Python assembler turns our assembly language
+    into machine code. Starting from the 8-instruction design in our proposal, I extended the machine to 32 instructions with a
+    table-driven decoder, a carry flag taken directly from the x86 EFLAGS register, register-indirect addressing and keyboard
+    interrupts, which together are enough to run a playable Snake game. Correctness is shown by 274 unit and integration checks and
+    by running one million random instructions on both the assembly CPU and an independently written C reference model.</p>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li>Introduction</li><li>System architecture</li><li>Instruction set</li><li>The CPU core in MASM</li>
+  <li>Keyboard interrupts</li><li>Memory and peripherals</li><li>Toolchain</li><li>The front panel</li>
+  <li>Demo programs</li><li>Verification</li><li>Performance</li><li>Demo walkthrough</li>
+  <li>Division of work</li><li>Challenges and lessons learned</li><li>Tools and AI assistance</li><li>Conclusion and future work</li>
+  <li>Appendix A — Opcode table</li><li>Appendix B — Build and run</li><li>Appendix C — Execution trace</li>
+</ol>
+
+<h2><span class="num">1</span>Introduction</h2>
+<p>A computer is easy to describe and hard to see: textbooks explain the fetch–decode–execute cycle, but the cycle itself is
+invisible. The goal of this project was to build a computer small enough to understand completely and to make every internal step
+visible, while writing the machine itself in assembly language.</p>
+<p>The course requires assembly and allows other languages. We used that freedom with one rule: <b>the machine is assembly; the
+other languages only observe it or prepare programs for it.</b> The control unit, the ALU, the registers, ROM, RAM, the keyboard
+controller, the random-number generator and the interrupt logic are x86 assembly. C draws the front panel, loads files and turns
+machine code back into text. Python is the assembler for our own instruction set.</p>
+<p>Our proposal specified an 8-instruction machine with one flag. After it worked, the result felt too simple to show what an
+assembly program can do, so I planned a second version. Version 2 keeps every original opcode unchanged and adds:</p>
+<ul>
+  <li>24 more instructions: logic, shifts, compare, immediate arithmetic, four conditional jumps, register-indirect load and store;</li>
+  <li>a carry flag and a <b>decode ROM</b> that replaces the jump table;</li>
+  <li>a keyboard, a hardware random-number generator and <b>keyboard interrupts</b> with <code>EI</code>, <code>DI</code> and <code>IRET</code>;</li>
+  <li>a turbo mode in the front panel (up to 100,000 instructions per second) so that real programs, including Snake, can run live;</li>
+  <li>a <b>golden-model differential fuzzer</b> and mutation testing to show the CPU is correct.</li>
+</ul>
+
+<h2><span class="num">2</span>System architecture</h2>
+<figure>
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="12">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#5b6576"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+  <!-- toolchain -->
+  <text x="15" y="14" font-weight="600" fill="#5b6576" font-size="11">TOOLCHAIN</text>
+  <rect x="15" y="22" width="140" height="30" rx="4" fill="#f5f6f8" stroke="#8a94a6"/><text x="85" y="41" text-anchor="middle">.mpc source text</text>
+  <line x1="85" y1="52" x2="85" y2="68" stroke="#5b6576" marker-end="url(#a)"/>
+  <rect x="15" y="70" width="140" height="36" rx="4" fill="#e8f6ec" stroke="#2e9a55"/><text x="85" y="86" text-anchor="middle" font-weight="600">mpcasm.py</text><text x="85" y="100" text-anchor="middle" font-size="10.5">two-pass assembler</text>
+  <line x1="85" y1="106" x2="85" y2="122" stroke="#5b6576" marker-end="url(#a)"/>
+  <rect x="15" y="124" width="140" height="30" rx="4" fill="#f5f6f8" stroke="#8a94a6"/><text x="85" y="143" text-anchor="middle">.bin machine code</text>
+  <line x1="85" y1="154" x2="85" y2="170" stroke="#5b6576" marker-end="url(#a)"/>
+  <rect x="15" y="172" width="140" height="22" rx="4" fill="#e6f0fb" stroke="#3a78c2"/><text x="85" y="187" text-anchor="middle" font-weight="600">loader.c → ROM_Load</text>
+  <line x1="85" y1="194" x2="85" y2="204" stroke="#5b6576" marker-end="url(#a)"/>
+  <!-- CPU -->
+  <rect x="185" y="14" width="415" height="160" rx="6" fill="#fffaf0" stroke="#c9850f" stroke-width="1.6"/>
+  <text x="197" y="33" font-weight="700" font-size="13">CPU</text><text x="230" y="33" fill="#8a5a06" font-size="11">x86 assembly (MASM)</text>
+  <rect x="197" y="44" width="228" height="118" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="208" y="62" font-weight="600">Control unit — CPU.asm</text>
+  <text x="208" y="82" font-size="11">1. interrupt check (IE and IRQ?)</text>
+  <text x="208" y="99" font-size="11">2. fetch  ROM[PC] → IR</text>
+  <text x="208" y="116" font-size="11">3. decode  Opcode → decode ROM row</text>
+  <text x="208" y="133" font-size="11">4. execute  jump to the row's handler</text>
+  <text x="208" y="152" font-size="10.5" fill="#5b6576">stack, CALL/RET, EI/DI/IRET, errors</text>
+  <rect x="437" y="44" width="153" height="54" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="447" y="61" font-weight="600">ALU — ALU.asm</text><text x="447" y="78" font-size="10.5">7 operations</text><text x="447" y="92" font-size="10.5">Z, C via SETZ / SETC</text>
+  <rect x="437" y="108" width="153" height="54" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="447" y="125" font-weight="600">Registers.asm</text><text x="447" y="142" font-size="10.5">R0–R3  PC  IR  SP</text><text x="447" y="156" font-size="10.5">Z  C  IE  vector</text>
+  <!-- panel -->
+  <text x="625" y="14" font-weight="600" fill="#5b6576" font-size="11">OBSERVER</text>
+  <rect x="625" y="22" width="160" height="104" rx="4" fill="#e6f0fb" stroke="#3a78c2"/>
+  <text x="635" y="42" font-weight="600">Front panel — monitor.c</text>
+  <text x="635" y="60" font-size="10.5">LEDs, bus lamps, RTL lines</text>
+  <text x="635" y="75" font-size="10.5">ROM / RAM views, CRT, 7-seg</text>
+  <text x="635" y="90" font-size="10.5">step · run · turbo · breakpoints</text>
+  <text x="635" y="112" font-weight="600" font-size="11">disasm.c</text><text x="700" y="112" font-size="10.5">bytes → text</text>
+  <line x1="625" y1="74" x2="603" y2="74" stroke="#3a78c2" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="612" y="148" font-size="10" fill="#3a78c2">reads state through</text><text x="612" y="161" font-size="10" fill="#3a78c2">minipc.h (extern)</text>
+  <!-- bus -->
+  <rect x="15" y="206" width="770" height="24" rx="3" fill="#1d2330"/>
+  <text x="400" y="222" text-anchor="middle" fill="#ffffff" font-size="11.5">System interface (cdecl): Fetch · ReadRAM · WriteRAM · ROM_Load · Output · IN ports · IRQ — Constants.inc / minipc.h</text>
+  <line x1="392" y1="174" x2="392" y2="206" stroke="#5b6576" stroke-width="1.6"/>
+  <!-- memory and I/O -->
+  <line x1="90" y1="230" x2="90" y2="256" stroke="#5b6576" stroke-width="1.6"/>
+  <line x1="320" y1="230" x2="320" y2="256" stroke="#5b6576" stroke-width="1.6"/>
+  <line x1="700" y1="230" x2="700" y2="256" stroke="#5b6576" stroke-width="1.6"/>
+  <rect x="30" y="256" width="120" height="96" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="90" y="278" text-anchor="middle" font-weight="600">ROM</text><text x="90" y="297" text-anchor="middle" font-size="10.5">256 × 3 bytes</text>
+  <text x="90" y="312" text-anchor="middle" font-size="10.5">program only</text><text x="90" y="338" text-anchor="middle" font-size="10.5" fill="#8a5a06">Memory.asm</text>
+  <rect x="170" y="256" width="300" height="96" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="180" y="278" font-weight="600">RAM 256 bytes</text><text x="460" y="278" text-anchor="end" font-size="10.5" fill="#8a5a06">Memory.asm</text>
+  <rect x="180" y="290" width="92" height="30" fill="#ffffff" stroke="#c9850f"/><text x="226" y="309" text-anchor="middle" font-size="10.5">00–BF data</text>
+  <rect x="272" y="290" width="76" height="30" fill="#f6e8ff" stroke="#c9850f"/><text x="310" y="309" text-anchor="middle" font-size="10.5">C0–DF stack</text>
+  <rect x="348" y="290" width="76" height="30" fill="#e3f9e5" stroke="#c9850f"/><text x="386" y="309" text-anchor="middle" font-size="10.5">E0–F3 VRAM</text>
+  <rect x="424" y="290" width="36" height="30" fill="#ffffff" stroke="#c9850f"/><text x="442" y="309" text-anchor="middle" font-size="10">F4–FF</text>
+  <text x="180" y="340" font-size="10.5" fill="#5b6576">VRAM is drawn as the 16 × 10 CRT (bit 7 = left pixel)</text>
+  <rect x="490" y="256" width="295" height="96" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="500" y="278" font-weight="600">I/O</text><text x="775" y="278" text-anchor="end" font-size="10.5" fill="#8a5a06">IO.asm</text>
+  <rect x="500" y="290" width="86" height="50" rx="3" fill="#ffffff" stroke="#c9850f"/><text x="543" y="310" text-anchor="middle" font-size="10.5">Keyboard</text><text x="543" y="326" text-anchor="middle" font-size="10">IN port 0</text>
+  <rect x="595" y="290" width="86" height="50" rx="3" fill="#ffffff" stroke="#c9850f"/><text x="638" y="310" text-anchor="middle" font-size="10.5">LFSR random</text><text x="638" y="326" text-anchor="middle" font-size="10">IN port 1</text>
+  <rect x="690" y="290" width="86" height="50" rx="3" fill="#ffffff" stroke="#c9850f"/><text x="733" y="310" text-anchor="middle" font-size="10.5">Output buffer</text><text x="733" y="326" text-anchor="middle" font-size="10">OUT → 7-seg</text>
+  <path d="M 543 290 L 543 182 L 560 182 L 560 176" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#r)"/>
+  <text x="549" y="250" font-size="10.5" font-weight="600" fill="#c0392b">IRQ</text>
+  <!-- legend -->
+  <rect x="15" y="372" width="12" height="12" fill="#fff4dc" stroke="#c9850f"/><text x="33" y="382" font-size="11">x86 assembly (MASM)</text>
+  <rect x="170" y="372" width="12" height="12" fill="#e6f0fb" stroke="#3a78c2"/><text x="188" y="382" font-size="11">C</text>
+  <rect x="215" y="372" width="12" height="12" fill="#e8f6ec" stroke="#2e9a55"/><text x="233" y="382" font-size="11">Python</text>
+  <text x="785" y="382" text-anchor="end" font-size="11" fill="#5b6576">Every arrow through the dark bar is a cdecl function call</text>
+</svg>
+<figcaption><b>Figure 1.</b> Architecture. The CPU never touches another module's arrays: it uses the same function interface that the
+modules export, so each module can be replaced and tested on its own. The keyboard's "key waiting" signal doubles as the interrupt
+request line.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Module</th><th>Language</th><th class="n">Lines</th><th>Responsibility</th><th>Owner</th></tr>
+  <tr><td><code>CPU.asm</code></td><td><span class="tag asm">MASM</span></td><td class="n">362</td><td>Control unit, decode ROM, stack, interrupts, errors</td><td>A</td></tr>
+  <tr><td><code>Registers.asm</code>, <code>Constants.inc</code></td><td><span class="tag asm">MASM</span></td><td class="n">48 + 122</td><td>CPU state; the shared contract (opcodes, prototypes, shared variables)</td><td>A</td></tr>
+  <tr><td><code>ALU.asm</code></td><td><span class="tag asm">MASM</span></td><td class="n">49</td><td>ADD, SUB, AND, OR, XOR, SHL, SHR with Z and C</td><td>B</td></tr>
+  <tr><td><code>Memory.asm</code></td><td><span class="tag asm">MASM</span></td><td class="n">82</td><td>ROM, RAM, instruction fetch</td><td>B</td></tr>
+  <tr><td><code>IO.asm</code></td><td><span class="tag asm">MASM</span></td><td class="n">133</td><td>Output buffer, VRAM rows, keyboard controller, LFSR</td><td>B</td></tr>
+  <tr><td><code>monitor.c</code></td><td><span class="tag cl">C</span></td><td class="n">794</td><td>Front panel, step / run / turbo, breakpoints, <code>--run</code> trace, <code>--bench</code></td><td>A</td></tr>
+  <tr><td><code>loader.c</code>, <code>disasm.c</code></td><td><span class="tag cl">C</span></td><td class="n">20 + 25</td><td>Read <code>.bin</code> files; machine code → text</td><td>B</td></tr>
+  <tr><td><code>mpcasm.py</code></td><td><span class="tag py">Python</span></td><td class="n">182</td><td>Two-pass assembler with constants and expressions</td><td>B</td></tr>
+  <tr><td>Tests (<code>test_core.c</code>, <code>test_fuzz.c</code>, <code>test_b.c</code>, <code>test_mpcasm.py</code>)</td><td><span class="tag cl">C</span> <span class="tag py">Python</span></td><td class="n">975</td><td>274 checks plus one million fuzzed instructions</td><td>both</td></tr>
+</table>
+
+<h3>Memory map (Harvard architecture)</h3>
+<p>Program and data are separate, as in many microcontrollers: the ROM holds up to 256 three-byte instructions and the CPU can only
+read it, so a program can never overwrite itself. The program counter is an <i>instruction index</i> (0–255), and the fetch unit
+multiplies it by three to find the bytes.</p>
+<table>
+  <tr><th>Region</th><th>Use</th></tr>
+  <tr><td>ROM, 256 × 3 bytes</td><td>Program, loaded from a <code>.bin</code> file</td></tr>
+  <tr><td>RAM <code>00h–BFh</code></td><td>General data (192 bytes)</td></tr>
+  <tr><td>RAM <code>C0h–DFh</code></td><td>Stack, 32 bytes, grows downwards; SP = <code>E0h</code> empty, <code>C0h</code> full</td></tr>
+  <tr><td>RAM <code>E0h–F3h</code></td><td>VRAM: 20 bytes = 16 × 10 pixels; pixel <code>pos = y·16 + x</code> is bit <code>80h &gt;&gt; (pos mod 8)</code> of byte <code>E0h + pos/8</code></td></tr>
+  <tr><td>RAM <code>F4h–FFh</code></td><td>General data</td></tr>
+  <tr><td>I/O ports 0 and 1</td><td>Keyboard (reading clears it) and the LFSR random-number generator</td></tr>
+</table>
+</section>
+
+<!-- ============================== ISA ============================== -->
+<section>
+<h2><span class="num">3</span>Instruction set</h2>
+<p>Every instruction is exactly three bytes: <code>Opcode, Byte1, Byte2</code>. Byte1 is usually the destination register or a jump
+target; Byte2 is a source register, a constant or an address. A fixed length keeps fetching trivial (<code>address = PC × 3</code>)
+and makes the machine code easy to read on the panel. The 32 instructions use five addressing modes: <b>immediate</b>,
+<b>register</b>, <b>direct</b> (<code>[addr]</code>), <b>register-indirect</b> (<code>[Rs]</code>) and <b>stack</b>.</p>
+<table>
+  <tr><th>Group</th><th>Instructions</th><th>Flags</th></tr>
+  <tr><td>Data movement</td><td class="isa"><code>MOVI Rd,imm</code> <code>MOV Rd,Rs</code> <code>LOAD Rd,[addr]</code> <code>STORE Rs,[addr]</code> <code>LDR Rd,[Rs]</code> <code>STR Rs,[Rd]</code></td><td>unchanged</td></tr>
+  <tr><td>Arithmetic / logic</td><td><code>ADD</code> <code>SUB</code> <code>AND</code> <code>OR</code> <code>XOR</code> <code>CMP</code> (register–register), <code>ADDI</code> <code>ANDI</code> <code>CMPI</code> (immediate)</td><td>Z, C</td></tr>
+  <tr><td>Shifts</td><td><code>SHL Rd</code> <code>SHR Rd</code></td><td>Z, C = bit shifted out</td></tr>
+  <tr><td>Jumps</td><td><code>JMP</code> <code>JZ</code> <code>JNZ</code> <code>JC</code> <code>JNC</code></td><td>unchanged</td></tr>
+  <tr><td>Stack and subroutines</td><td><code>PUSH Rs</code> <code>POP Rd</code> <code>CALL target</code> <code>RET</code></td><td>unchanged</td></tr>
+  <tr><td>Input / output</td><td><code>IN Rd,port</code> <code>OUT Rs</code></td><td>unchanged</td></tr>
+  <tr><td>Interrupts</td><td><code>EI target</code> (set vector, enable) <code>DI</code> <code>IRET</code></td><td>IRET restores Z, C</td></tr>
+  <tr><td>Control</td><td><code>HALT</code> (opcode <code>FFh</code>)</td><td>—</td></tr>
+</table>
+<p><b>Flags.</b> Only the eleven ALU instructions change Z and C, and programs rely on this: a <code>MOVI</code> or <code>STORE</code>
+between a comparison and its jump does not disturb the result. C is a carry for addition, a <i>borrow</i> for subtraction and the
+bit shifted out for shifts; AND, OR and XOR clear it. Therefore after <code>CMP a, b</code>, <code>JZ</code> means <i>a = b</i>,
+<code>JC</code> means <i>a &lt; b</i> (unsigned) and <code>JNC</code> means <i>a ≥ b</i>. The full opcode table is in Appendix A.</p>
+<p><b>Errors.</b> An invalid opcode, a register number above 3, a PC outside the loaded program, and stack overflow or underflow
+(including an <code>IRET</code> with fewer than two bytes on the stack) stop the CPU with an error code. The PC stays on the
+faulting instruction and no other state changes, so the panel shows exactly what went wrong.</p>
+
+<!-- ============================== CPU ============================== -->
+<h2><span class="num">4</span>The CPU core in MASM</h2>
+<p><code>CPU_Step</code> executes one instruction (or enters one interrupt) per call. It keeps the decode-ROM row address, Byte1
+and Byte2 in <code>EBX</code>, <code>ESI</code> and <code>EDI</code>, because these registers are callee-saved under cdecl: their
+values survive every call into the ALU and memory modules. <code>PROC USES ebx esi edi</code> makes MASM save them on entry and
+restore them before each of the procedure's several <code>ret</code> instructions.</p>
+
+<h3>4.1 A decode ROM instead of a jump table</h3>
+<p>Version 1 decoded with a plain jump table. In version 2 each opcode owns a 12-byte <i>control word</i>: the handler to run, the
+ALU function to call, and four control bits. This is how a microprogrammed control unit works: a ROM turns the opcode into control
+signals.</p>
+<pre><span class="k">OPINFO STRUCT</span>                     <span class="c">; one control word of the decode ROM</span>
+    exec  DWORD ?                 <span class="c">; handler for the EXECUTE stage</span>
+    alu   DWORD ?                 <span class="c">; ALU function pointer (0 = none)</span>
+    ctl   DWORD ?                 <span class="c">; C_RD | C_RS | C_IMM | C_WB</span>
+<span class="k">OPINFO ENDS</span>
+<span class="l">decodeRom</span> OPINFO &lt;bad_op,  0,       0&gt;                        <span class="c">; 00h invalid</span>
+          <span class="c">; ... one row per opcode, 00h-1Fh; four more shown ...</span>
+          OPINFO &lt;do_alu,  ALU_Add, C_RD or C_RS or C_WB&gt;     <span class="c">; 02h ADD  Rd, Rs</span>
+          OPINFO &lt;do_alu,  ALU_Sub, C_RD or C_RS&gt;             <span class="c">; 13h CMP  (no write-back)</span>
+          OPINFO &lt;do_alu,  ALU_Add, C_RD or C_IMM or C_WB&gt;    <span class="c">; 16h ADDI Rd, imm</span>
+          OPINFO &lt;do_iret, 0,       0&gt;                        <span class="c">; 1Fh IRET</span></pre>
+<p>Decoding is three steps: split the fetched word into Opcode, Byte1 and Byte2 with <code>movzx</code>; index the table with
+<code>imul ebx, ebx, SIZEOF OPINFO</code>; check whichever operands the control bits mark as registers. Execution is a single
+indirect jump, <code>jmp (OPINFO PTR [ebx]).exec</code>. ADD, CMP and ADDI, like all eleven ALU instructions, share one handler.
+They differ only in their table row: which ALU function, whether the second operand is a register or a constant, and whether the
+result is written back. Adding an instruction usually means adding one row. The table sits inside the <code>CPU_Step</code>
+procedure because MASM code labels are local to their PROC, and it lives in the read-only code section, like a real ROM.</p>
+
+<h3>4.2 Calling the ALU through a function pointer</h3>
+<pre><span class="l">do_alu:</span>                             <span class="c">; shared by all 11 ALU instructions</span>
+    mov   eax, edi                  <span class="c">; y = Byte2 as a constant ...</span>
+    test  (OPINFO PTR [ebx]).ctl, C_IMM
+    jnz   @F
+    movzx eax, cpu_regs[edi]        <span class="c">; ... or register Rs</span>
+@@: movzx ecx, cpu_regs[esi]        <span class="c">; x = Rd</span>
+    push  eax                       <span class="c">; cdecl: push right to left</span>
+    push  ecx
+    call  (OPINFO PTR [ebx]).alu    <span class="c">; ALU_Add / ALU_Sub / ALU_And ...</span>
+    add   esp, 8                    <span class="c">; the caller removes the arguments</span>
+    test  (OPINFO PTR [ebx]).ctl, C_WB
+    jz    next_pc                   <span class="c">; CMP / CMPI keep only the flags</span>
+    mov   cpu_regs[esi], al
+    jmp   next_pc</pre>
+<p><code>INVOKE</code> cannot be used here, because it needs to know the callee when the program is assembled; the callee comes
+from the table at run time. So the code follows the cdecl convention by hand, which is the assembly-level meaning of a C function
+pointer.</p>
+
+<h3>4.3 Flags straight from the x86 EFLAGS register</h3>
+<p>The ALU does not compute flags. It performs each operation with an 8-bit x86 instruction and copies the hardware's own
+ZF and CF with <code>SETZ</code> and <code>SETC</code>. The 8-bit registers <code>AL</code>/<code>DL</code> also give 8-bit
+wrap-around for free (200 + 100 = 44 with C = 1; 3 − 5 = 254 with a borrow). The seven functions differ in one instruction, so a
+MASM macro generates all of them:</p>
+<pre><span class="k">ALU_OP MACRO</span> name, insn, opc
+name <span class="k">PROC</span> x:DWORD, y:DWORD
+    mov   eax, x
+    mov   edx, y
+    mov   alu_x, al                 <span class="c">;; operands for the panel</span>
+    mov   alu_y, dl
+    insn                            <span class="c">;; e.g. add al, dl  -- sets EFLAGS</span>
+    setz  cpu_zf                    <span class="c">;; x86 ZF -&gt; MiniPC Z</span>
+    setc  cpu_cf                    <span class="c">;; x86 CF -&gt; MiniPC C (carry, borrow, bit out)</span>
+    mov   alu_r, al                 <span class="c">;; MOV does not touch the flags</span>
+    mov   alu_op, opc
+    movzx eax, al
+    ret
+name <span class="k">ENDP</span>
+<span class="k">ENDM</span>
+ALU_OP ALU_Add, &lt;add al, dl&gt;, OP_ADD
+ALU_OP ALU_Shr, &lt;shr al, 1&gt;,  OP_SHR    <span class="c">; ... five more</span></pre>
+
+<h3>4.4 Discipline that keeps the core correct</h3>
+<ul>
+  <li><b>One interface.</b> The CPU reaches ROM, RAM, the stack and the devices only through <code>Fetch</code>, <code>ReadRAM</code>,
+  <code>WriteRAM</code>, <code>Output</code> and the <code>IO_*</code> functions declared in <code>Constants.inc</code>.</li>
+  <li><b>Check before modify.</b> Every error path is checked before any state changes, so a failed <code>PUSH</code>,
+  <code>CALL</code>, <code>IRET</code> or interrupt entry leaves the machine exactly as it was.</li>
+  <li><b>Calling-convention test.</b> <code>tests/check.h</code> calls every assembly function from MSVC inline assembly with
+  marker values in <code>EBX</code>, <code>ESI</code> and <code>EDI</code> and checks that they survive. Forgetting a
+  <code>USES</code> clause fails the build.</li>
+  <li><b>Defensive addressing.</b> RAM addresses are masked with <code>and ecx, 0FFh</code> and fetches are bounded by the number
+  of loaded instructions, so no input can read or write outside the arrays.</li>
+</ul>
+</section>
+
+<!-- ============================== INTERRUPTS ============================== -->
+<section>
+<h2><span class="num">5</span>Keyboard interrupts</h2>
+<p>Interrupts let a program react to the keyboard without polling it. At the start of every <code>CPU_Step</code>, before fetching,
+the CPU asks the keyboard controller whether a key is waiting. If interrupts are enabled and one is, the step becomes an interrupt
+entry instead of an instruction:</p>
+<figure>
+  <img src="img/interrupt.png" alt="Interrupt entry on the front panel">
+  <figcaption><b>Figure 2.</b> <code>interrupt.mpc</code> stopped at a breakpoint on its interrupt service routine. The INTERRUPT line
+  shows what the hardware did in this step: it pushed the return address 04h and the flags (RAM DEh–DFh, highlighted as just written),
+  cleared IE and jumped to the vector 09h. The KEY WAITING lamp stays on until the routine reads the key.</figcaption>
+</figure>
+<div class="two">
+<div>
+<table>
+  <tr><th colspan="2">Interrupt entry (one step, no instruction fetched)</th></tr>
+  <tr><td>1</td><td>Check PC &lt; 256 and room for two bytes (SP ≥ C2h)</td></tr>
+  <tr><td>2</td><td>Push the return address (the next unexecuted instruction)</td></tr>
+  <tr><td>3</td><td>Push FLAGS = C·2 + Z</td></tr>
+  <tr><td>4</td><td>IE = 0 — no nested interrupts</td></tr>
+  <tr><td>5</td><td>PC = vector; the cycle counter does not advance</td></tr>
+</table>
+</div>
+<div>
+<table>
+  <tr><th colspan="2"><code>IRET</code></th></tr>
+  <tr><td>1</td><td>Check that the stack holds at least two bytes (SP ≤ DEh)</td></tr>
+  <tr><td>2</td><td>Pop FLAGS, restoring Z and C</td></tr>
+  <tr><td>3</td><td>Pop the return address into PC</td></tr>
+  <tr><td>4</td><td>IE = 1</td></tr>
+</table>
+</div>
+</div>
+<p><b>Why the flags must be saved.</b> In <code>interrupt.mpc</code> the main loop is a 16-bit counter: <code>ADDI R3, 1</code>
+sets C when the low byte wraps, and the following <code>JNC</code> decides whether to carry into the high byte. An interrupt can
+arrive exactly between the two, and the service routine's own <code>CMPI</code> changes C. Without restoring the flags, the counter
+would skip a carry. A dedicated test checks that <code>IRET</code> restores both flags.</p>
+<p><b>Level-triggered.</b> The request line is simply "a key is waiting", so the service routine must read the key with
+<code>IN Rd, 0</code> to clear it. Otherwise the CPU re-enters the routine immediately after <code>IRET</code>, as real level-triggered
+hardware does; this behaviour is also tested.</p>
+<table>
+  <tr><th></th><th>x86 (real mode)</th><th>MiniPC-8</th></tr>
+  <tr><td>When checked</td><td>Between instructions</td><td>Between instructions</td></tr>
+  <tr><td>Saved automatically</td><td>FLAGS, CS, IP</td><td>PC, FLAGS</td></tr>
+  <tr><td>Finding the handler</td><td>Interrupt vector table</td><td>Vector given by <code>EI target</code></td></tr>
+  <tr><td>Enabling</td><td><code>STI</code> takes effect after the next instruction</td><td><code>EI</code> takes effect at the next step</td></tr>
+  <tr><td>Returning</td><td><code>IRET</code></td><td><code>IRET</code></td></tr>
+</table>
+
+<!-- ============================== PERIPHERALS ============================== -->
+<h2><span class="num">6</span>Memory and peripherals</h2>
+<p>These modules belong to my teammate (Member B); each has its own acceptance tests (Section 10).</p>
+<ul>
+  <li><b>Instruction fetch.</b> <code>Fetch(pc)</code> computes <code>pc × 3</code> with <code>lea ecx, [ecx+ecx*2]</code> and packs
+  the three bytes into <code>EAX = Byte2·2<sup>16</sup> + Byte1·2<sup>8</sup> + Opcode</code>, so the decoder can take the opcode
+  from <code>AL</code> and Byte1 from <code>AH</code>. <code>ROM_Load</code> and <code>MEM_Reset</code> use <code>rep movsb</code>
+  and <code>rep stosb</code>.</li>
+  <li><b>Keyboard controller.</b> One data register. <code>IO_KeyReady</code> answers with <code>cmp kbdCode, 0</code> /
+  <code>setne al</code>, a branch-free way to turn a comparison into 0 or 1. Because the CPU polls it every step, it is the
+  interrupt request line.</li>
+  <li><b>Random numbers.</b> An 8-bit Galois linear-feedback shift register in three instructions. The taps B8h
+  (x<sup>8</sup> + x<sup>6</sup> + x<sup>5</sup> + x<sup>4</sup> + 1) give the maximum period of 255. The seed is fixed, so every
+  run is reproducible, which lets the build check that <code>sort.mpc</code> always makes exactly 42 swaps.</li>
+</ul>
+<pre><span class="l">IO_Random</span> <span class="k">PROC</span>
+    mov   al, rngState
+    shr   al, 1                     <span class="c">; the bit shifted out goes to CF</span>
+    jnc   rng_keep
+    xor   al, 0B8h                  <span class="c">; feedback polynomial</span>
+<span class="l">rng_keep:</span>
+    mov   rngState, al</pre>
+<ul>
+  <li><b>Display support.</b> <code>VRAM_Row</code> reads two VRAM bytes through <code>ReadRAM</code>, keeping the first in
+  <code>EBX</code> because the call clobbers <code>EAX</code>, <code>ECX</code> and <code>EDX</code>. <code>IO_ToBinary</code> builds
+  the panel's binary strings with <code>shl dl, 1</code> / <code>adc al, 0</code> / <code>stosb</code>.</li>
+</ul>
+
+<!-- ============================== TOOLCHAIN ============================== -->
+<h2><span class="num">7</span>Toolchain</h2>
+<p><b>Assembler (<code>mpcasm.py</code>).</b> It is a classic two-pass assembler. Pass 1 strips comments, records every label's
+instruction index and evaluates <code>EQU</code> constants; pass 2 encodes each instruction from a table of opcodes and operand
+kinds. Two passes are needed because programs jump forward (<code>CALL plot</code> appears before <code>plot:</code>). Version 2
+added the features our larger programs needed:</p>
+<table>
+  <tr><th>Feature</th><th>Example</th><th>Meaning</th></tr>
+  <tr><td>Constants</td><td><code>VRAM EQU 0E0h</code></td><td>Name a value, like MASM's <code>EQU</code></td></tr>
+  <tr><td>Expressions</td><td><code>STORE R0, [VRAM+19]</code></td><td>Names and numbers joined by + and −</td></tr>
+  <tr><td>Negative immediates</td><td><code>ADDI R1, -1</code></td><td>Stored in two's complement (255)</td></tr>
+  <tr><td>Register-indirect operands</td><td><code>LDR R0, [R3]</code></td><td>Brackets around a register</td></tr>
+</table>
+<p>Errors are reported as <code>file:line: error: reason</code>, and a program with errors never produces a <code>.bin</code> file.
+<code>--list</code> prints each instruction's index, machine code and source line.</p>
+<p><b>Loader and disassembler.</b> <code>load_bin</code> accepts only files whose length is a non-zero multiple of three and at most
+768 bytes. The disassembler is table-driven like the decode ROM: one <code>printf</code> format per opcode
+(<code>"LDR R%u, [R%u]"</code>), so all 32 instructions take a single <code>snprintf</code> call.</p>
+
+<!-- ============================== FRONT PANEL ============================== -->
+<h2><span class="num">8</span>The front panel</h2>
+<p>The monitor presents the machine like a 1970s front-panel computer, inside an ordinary terminal window. Nothing on it is
+decorative: each element is read from the CPU state that the assembly modules export.</p>
+<table>
+  <tr><th>Panel area</th><th>What it shows</th></tr>
+  <tr><td>Registers, PC, IR, SP</td><td>One LED per bit, plus hex and decimal; the IR LEDs show all 24 instruction bits</td></tr>
+  <tr><td>ALU</td><td>The last operation as a column sum in binary, with the Z, C and IE lamps and the interrupt vector</td></tr>
+  <tr><td>Bus lamps</td><td>FETCH, ALU, MEM RD, MEM WR, STACK, I/O, JUMP, IRQ, with the address and data of the memory access</td></tr>
+  <tr><td>Datapath lines</td><td>Register-transfer notation of the last step, e.g. <code>R0 ← R0 + R1 = 5 + 3 = 8,  Z ← 0  C ← 0</code></td></tr>
+  <tr><td>ROM and RAM views</td><td>Program with PC, breakpoints and errors highlighted; RAM with just-written (yellow), stack (purple) and VRAM (green) bytes</td></tr>
+  <tr><td>CRT and 7-segment display</td><td>The 16 × 10 VRAM picture and the last <code>OUT</code> value</td></tr>
+</table>
+<p><b>Explaining each step.</b> Before every step the monitor takes a snapshot of the CPU and RAM; afterwards it compares the two.
+Changed values are highlighted, and the datapath lines are generated from the opcode and the before/after values. The bus lamps are
+derived from the instruction that just ran. They are a teaching aid, not a simulated electrical bus, and the report says so.</p>
+<p><b>Three speeds.</b> Single step (<kbd>S</kbd>); a timed run from one step per second down to no delay, redrawn after every step; and a
+turbo mode for real programs. In turbo mode the screen is redrawn 30 times a second and each frame runs a batch of instructions (166, 666 or 3,333
+for 5k, 20k and 100k instructions per second), still stopping at breakpoints. While a program runs, arrow keys and letters go to the
+MiniPC keyboard and trigger interrupts; <kbd>Esc</kbd> or <kbd>R</kbd> pauses.</p>
+<p><b>Implementation.</b> Each frame is composed in a 64 KB buffer with ANSI 256-colour escape codes and written with one
+<code>fwrite</code>, which removes flicker. The program uses the terminal's alternate screen and restores it even on
+<kbd>Ctrl</kbd>+<kbd>C</kbd>. At power-on it runs a lamp test and a RAM self-test that writes and reads back all 256 bytes through
+the assembly <code>WriteRAM</code>/<code>ReadRAM</code> functions.</p>
+
+<!-- ============================== PROGRAMS ============================== -->
+<h2><span class="num">9</span>Demo programs</h2>
+<table>
+  <tr><th>Program</th><th class="n">Instr.</th><th>Demonstrates</th><th>Output</th></tr>
+  <tr><td><code>add.mpc</code></td><td class="n">7</td><td>The example table from our proposal (Appendix C)</td><td>8</td></tr>
+  <tr><td><code>countdown.mpc</code></td><td class="n">6</td><td>A loop: <code>SUB</code> sets Z, <code>JNZ</code> repeats</td><td>3 2 1</td></tr>
+  <tr><td><code>heart.mpc</code></td><td class="n">37</td><td>Drawing with plain <code>STORE</code>s to VRAM</td><td>picture</td></tr>
+  <tr><td><code>subroutine.mpc</code></td><td class="n">19</td><td><code>CALL</code>/<code>RET</code>; the callee saves registers with <code>PUSH</code>/<code>POP</code></td><td>12 30</td></tr>
+  <tr><td><code>sort.mpc</code></td><td class="n">74</td><td>Random data, pointers, comparisons, pixel masks</td><td>42 swaps</td></tr>
+  <tr><td><code>interrupt.mpc</code></td><td class="n">52</td><td>Keyboard interrupts; a 16-bit counter built with the carry</td><td>key codes</td></tr>
+  <tr><td><code>snake.mpc</code></td><td class="n">145</td><td>Everything in version 2: a playable game</td><td>score</td></tr>
+</table>
+
+<h3>9.1 Sorting, visualised</h3>
+<div class="two" style="grid-template-columns: 29% 1fr">
+<figure style="margin-top:0">
+  <img src="img/sort_crt.png" alt="sort.mpc result on the CRT">
+  <figcaption><b>Figure 3.</b> <code>sort.mpc</code> after it halts: sorted bars on the CRT; the 7-segment display
+  shows 42 swaps.</figcaption>
+</figure>
+<div>
+<p>The program fills an array with sixteen random heights from 1 to 10. It draws a random number, keeps the low four bits and
+<b>rejects</b> values 10–15 so that the heights are uniform. It then bubble-sorts them in place with <code>LDR</code>/<code>STR</code>
+through a pointer register, comparing with <code>CMP</code> + <code>JNC</code>. After every swap it redraws both bars with a
+subroutine that builds the pixel mask by shifting <code>80h</code> right and lights or clears one bit per row with
+<code>OR</code> and <code>XOR</code>. Because the random seed is fixed, the data are always the same. The 42 swaps equal the number
+of inversions in that data, which I checked with an independent Python model; the build verifies the number on every run.</p>
+</div>
+</div>
+
+<h3>9.2 Snake</h3>
+<figure>
+  <img src="img/snake.png" alt="Snake running in turbo mode" style="width:88%; margin:0 auto">
+  <figcaption><b>Figure 4.</b> <code>snake.mpc</code> running at 20,000 instructions per second (score 8). The RAM view shows the
+  body queue at 00h–3Fh and the game variables at 80h–85h; the RUN lamp is on.</figcaption>
+</figure>
+<table>
+  <tr><th>Part</th><th>How it is done</th><th>Uses</th></tr>
+  <tr><td>Body</td><td>64-entry ring buffer of segment positions; head and tail wrap with <code>ANDI 63</code></td><td><code>LDR</code>/<code>STR</code></td></tr>
+  <tr><td>Steering</td><td>The interrupt routine sets the direction; it rejects reversals (old + new = 3 or 7)</td><td><code>EI</code>, <code>IN</code>, <code>IRET</code></td></tr>
+  <tr><td>Edge wrapping</td><td>Moving up adds −16: carry = still on screen, no carry = wrap to the bottom</td><td><code>ADDI</code> + <code>JC</code></td></tr>
+  <tr><td>Collision</td><td>Before drawing the new head, test whether that pixel is already lit</td><td><code>AND</code></td></tr>
+  <tr><td>Food</td><td>Random positions until one is free; ends with a tail call to <code>plot</code></td><td><code>IN</code> port 1</td></tr>
+  <tr><td>Game over</td><td>Disable interrupts and invert the whole screen with <code>XOR FFh</code></td><td><code>DI</code>, <code>XOR</code></td></tr>
+</table>
+</section>
+
+<!-- ============================== VERIFICATION ============================== -->
+<section>
+<h2><span class="num">10</span>Verification</h2>
+<p><code>build.bat</code> assembles and compiles everything and then runs every test; any failure stops the build.</p>
+<table>
+  <tr><th>Suite</th><th class="n">Size</th><th>What it covers</th></tr>
+  <tr><td><code>test_core.c</code></td><td class="n">138 checks</td><td>Whole-machine tests: the proposal's table row by row, loops, ALU edge cases, every error code, stack limits, cycle counts, v2 data movement and flags, the full interrupt sequence, a Snake smoke test, cdecl compliance</td></tr>
+  <tr><td><code>test_b.c</code></td><td class="n">123 checks</td><td>Acceptance tests for my teammate's modules: fetch packing, VRAM rows, the LFSR sequence and period, all seven ALU operations with flags, loader errors, all 33 disassembly formats</td></tr>
+  <tr><td><code>test_mpcasm.py</code></td><td class="n">13 tests</td><td>Assembler: every encoding, labels, number formats, constants, expressions, negative values, 27 error cases with line numbers</td></tr>
+  <tr><td><code>test_fuzz.c</code></td><td class="n">10<sup>6</sup> instr.</td><td>Differential fuzzing against a golden model (below)</td></tr>
+  <tr><td>Demo programs</td><td class="n">4 outputs</td><td><code>add</code> = 8, <code>countdown</code> = 3 2 1, <code>subroutine</code> = 12 30, <code>sort</code> = 42</td></tr>
+</table>
+
+<h3>10.1 Golden-model differential fuzzing</h3>
+<p>Hand-written tests only cover the cases someone thought of, so I added a technique used to verify real processors. From the
+specification alone I wrote a second, independent CPU in C (the golden model, about 65 lines). A random program generator produces
+thousands of programs, mostly valid instructions with registers 0–3 and in-range jump targets, but deliberately mixed with invalid
+opcodes and registers, addresses aimed at the stack and VRAM, and programs that enable interrupts immediately. Both CPUs run each
+program while random key presses arrive. After <b>every</b> step the test compares registers, PC, IR, cycle count, SP, both flags,
+interrupt state, error code, the ALU record, output and keyboard state; the whole RAM is compared every 16 steps.</p>
+<pre>fuzz: 1001003 random instructions in 5173 programs (82260 interrupts, 4297 error stops) vs golden model: 0 mismatches</pre>
+
+<h3>10.2 Does the fuzzer really find bugs? Mutation testing</h3>
+<p>A test that never fails proves nothing by itself. I therefore planted eight realistic bugs, one at a time, in a copy of the CPU.
+The fuzzer caught all eight, each within 2,173 to 56,096 instructions, far fewer than the million it runs:</p>
+<table>
+  <tr><th>Planted bug</th><th>Caught</th><th>Planted bug</th><th>Caught</th></tr>
+  <tr><td><code>JC</code> tests Z instead of C</td><td>✓</td><td>LFSR feedback off by one bit</td><td>✓</td></tr>
+  <tr><td><code>CMP</code> writes its result back</td><td>✓</td><td>"Stack full" check off by one</td><td>✓</td></tr>
+  <tr><td>Z and C swapped in the saved FLAGS</td><td>✓</td><td><code>SHR</code> implemented as arithmetic shift</td><td>✓</td></tr>
+  <tr><td><code>IRET</code> forgets to re-enable interrupts</td><td>✓</td><td><code>LDR</code> reads the wrong register</td><td>✓</td></tr>
+</table>
+<p><b>Limitation.</b> Both models follow the same specification, so a misunderstanding of the specification itself would affect both
+and stay invisible to this test. The hand-computed tests in <code>test_core.c</code>, which take their expected values from our
+proposal and from manual calculation, guard against that case.</p>
+
+<h3>10.3 Other checks</h3>
+<ul>
+  <li><b>Snake smoke test.</b> The real <code>snake.bin</code> runs for 960,217 instructions while the test presses 64 arrow
+  keys. Each time the game loop reaches its delay loop, the test checks that the number of lit pixels equals the snake's length plus
+  the food: 3 + score + 1.</li>
+  <li><b>Frame checks.</b> The panel frames in this report were rendered to images by a small harness and checked automatically
+  for a complete 118-column border, which catches layout bugs such as an over-long line.</li>
+</ul>
+<div style="break-inside: avoid">
+<p>The last lines of a full <code>build.bat</code> run:</p>
+<pre>Ran 13 tests in 0.529s
+OK
+  snake smoke test: 960217 instructions, score 1, still running
+test_core: 138/138 checks passed  OK
+test_b: 123/123 checks passed  OK
+fuzz: 1001003 random instructions in 5173 programs (82260 interrupts, 4297 error stops) vs golden model: 0 mismatches
+test_fuzz: 1/1 checks passed  OK
+  add: OUTPUT: 8  OK
+  countdown: OUTPUT: 3 2 1  OK
+  subroutine: OUTPUT: 12 30  OK
+  sort: OUTPUT: 42  OK
+BUILD OK</pre>
+</div>
+
+<!-- ============================== PERFORMANCE ============================== -->
+<h2><span class="num">11</span>Performance</h2>
+<p><code>minipc.exe --bench</code> runs a four-instruction loop (514 instructions per run) 20,000 times, 10.28 million instructions
+in total, and times it with <code>QueryPerformanceCounter</code>. On our development laptop it measured 101.5 and 106.3 million
+instructions per second in the two runs for this report, and 93–106 MIPS over earlier runs. For comparison, the 1978 Intel 8086 ran
+about 0.33 MIPS, so the assembly CPU is roughly 300 times faster than that chip. The speed comes from the design: per instruction
+there is one table lookup, one indirect jump and a few calls, and all state lives at fixed addresses.</p>
+<pre>MiniPC-8 benchmark - CPU core written in x86 assembly (MASM)
+  10280000 instructions in 0.101 s  =  101.5 million instructions per second (MIPS)
+  For comparison: Intel 8086 (1978, 5 MHz) ran about 0.33 MIPS.</pre>
+
+<!-- ============================== DEMO ============================== -->
+<h2><span class="num">12</span>Demo walkthrough (6 minutes)</h2>
+<table>
+  <tr><th>Time</th><th>Who</th><th>On screen</th><th>Point made</th></tr>
+  <tr><td>0:00</td><td>both</td><td>Title slide</td><td>A complete computer whose CPU is assembly; it ends by playing Snake</td></tr>
+  <tr><td>0:30</td><td>A</td><td>Figure 1, instruction format</td><td>Harvard architecture, module interfaces, the split between assembly, C and Python</td></tr>
+  <tr><td>1:15</td><td>A</td><td>Power-on self-test, then <code>add</code> with <kbd>S</kbd>&nbsp;×&nbsp;7</td><td>Fetch → decode ROM → execute; ALU column, Z/C lamps, MEM WR lamp, output 8</td></tr>
+  <tr><td>2:15</td><td>B</td><td><code>ALU.asm</code> and <code>Memory.asm</code> excerpts</td><td>Flags via <code>SETZ</code>/<code>SETC</code>; one macro, seven operations; fetch packing</td></tr>
+  <tr><td>3:00</td><td>B</td><td><code>sort</code> at 5k/s</td><td>LFSR data, live bubble sort, 42 swaps; the assembler's <code>EQU</code> and expressions</td></tr>
+  <tr><td>3:45</td><td>A</td><td><code>interrupt</code>, breakpoint on <code>isr</code>, press a key, step</td><td>PC and FLAGS pushed, IE cleared, jump to the vector; <code>IRET</code> resumes the counter</td></tr>
+  <tr><td>4:40</td><td>A</td><td><code>snake</code> at 20k/s (the audience can play)</td><td>Interrupt-driven input, LFSR food, ring-buffer body</td></tr>
+  <tr><td>5:25</td><td>both</td><td>Test output and <code>--bench</code></td><td>274 checks, 10<sup>6</sup> fuzzed instructions, 8/8 mutants caught, ≈100 MIPS</td></tr>
+</table>
+<p>Fallback: if the interactive panel misbehaves on the demo machine, <code>minipc.exe --run programs\add.bin</code> prints the
+execution trace (Appendix C), and the figures in this report show the other programs.</p>
+</section>
+
+<!-- ============================== WORK ============================== -->
+<section>
+<h2><span class="num">13</span>Division of work</h2>
+<table>
+  <tr><th></th><th>Member A — leader</th><th>Member B</th></tr>
+  <tr><td>Assembly</td><td><code>CPU.asm</code> (control unit, decode ROM, stack, interrupts), <code>Registers.asm</code>, <code>Constants.inc</code></td><td><code>Memory.asm</code> (ROM, RAM, fetch), <code>IO.asm</code> (output, VRAM, keyboard, LFSR), <code>ALU.asm</code> (seven operations, Z and C)</td></tr>
+  <tr><td>C</td><td><code>monitor.c</code> (front panel), <code>test_core.c</code>, <code>test_fuzz.c</code> (golden model)</td><td><code>loader.c</code>, <code>disasm.c</code></td></tr>
+  <tr><td>Python and scripts</td><td><code>build.bat</code>, <code>integrate.py</code>, <code>pack.py</code> (hand-in checker)</td><td><code>mpcasm.py</code> (assembler)</td></tr>
+  <tr><td>Programs</td><td>add, countdown, heart, subroutine, sort, interrupt, snake</td><td>multiply, draw, fibonacci</td></tr>
+  <tr><td>Presentation</td><td>Architecture, CPU, interrupts, Snake</td><td>ALU, memory and peripherals, toolchain, sorting demo</td></tr>
+</table>
+<p><b>How we worked.</b> We fixed the interfaces first: <code>SPEC.md</code>, <code>Constants.inc</code> and <code>minipc.h</code>
+define every function, its calling convention and its behaviour. I then prepared a task package for my teammate with a skeleton,
+hints and ready-made acceptance tests for each task (T1–T7, plus the version-2 extensions T2+, T3+, T5+ and T6+), a self-test
+script, and <code>pack.py</code>, which checks the format and builds the hand-in zip. To keep a working computer for demos at all
+times, the main project contains stand-in versions of my teammate's modules. <code>integrate.py</code> swaps in the submitted files, runs the complete
+test suite including the fuzzer, and restores the previous versions automatically if anything fails. I tested this whole round trip
+before handing out the package.</p>
+
+<h2><span class="num">14</span>Challenges and lessons learned</h2>
+<ul>
+  <li><b>Choosing flag semantics.</b> Defining C exactly as x86 does, including the borrow on subtraction, made comparisons natural
+  (<code>JC</code> = unsigned less-than) and kept the ALU tiny, because the hardware computes every flag. Programs then use the
+  carry for more than arithmetic: Snake detects the screen edges with it.</li>
+  <li><b>A test that was wrong, not the CPU.</b> My first masked-interrupt test pressed a key, executed <code>EI</code> and then
+  <code>DI</code>, and expected no interrupt. The CPU took the interrupt between them. That is correct under our specification,
+  because unlike x86's <code>STI</code>, <code>EI</code> has no one-instruction delay. I fixed the test and documented the
+  difference.</li>
+  <li><b>Atomic interrupt entry and return.</b> An <code>IRET</code> that pops the flags and then discovers there is no return
+  address would leave the CPU half-modified. Checking the stack depth before touching anything made every failure clean, and the
+  tests cover the empty-stack and one-byte cases.</li>
+  <li><b>A game in a text terminal.</b> A terminal cannot redraw a full screen thousands of times per second. Separating simulation
+  speed from frame rate (fixed 30 fps, variable batch size) made 20,000 instructions per second smooth.</li>
+  <li><b>Character width and colour.</b> Escape codes and UTF-8 box-drawing characters break naive length counting, so the panel
+  measures visible width itself, skipping escape sequences and counting each UTF-8 character once. One colour bug made labels
+  inherit the colour of the LED before them; resetting the colour after every LED fixed it.</li>
+  <li><b>Integration on a Chinese-locale Windows.</b> A dry run of the teammate package showed that the packing script rejected the
+  test log, because Windows writes the date and compiler messages in Big5, not UTF-8. I found this before handing the package out.
+  The lesson: test the process, not only the code.</li>
+  <li><b>Proving the tests themselves.</b> Mutation testing changed my view of "0 failures": it is meaningful only after you have
+  seen the same test fail on purpose.</li>
+</ul>
+
+<h2><span class="num">15</span>Tools and AI assistance</h2>
+<p>Development used Visual Studio 2022 (<code>ml.exe</code> for MASM and <code>cl.exe</code> for C), Python 3, Windows Terminal,
+and Google Chrome to print this report. AI assistants were used during the project. Anthropic's Claude helped with planning,
+implementation, test design, code review and drafting documentation, including this report. OpenAI's Codex wrote the first version
+of the assembler and its stack-instruction extension, and performed two read-only reviews of the assembly modules and
+the panel: they found no errors in the assembly code, and five display issues and some test gaps, all fixed. A third review, of
+version 2, could not run because the Codex account did not support the requested models; version 2 rests on the fuzzer and
+mutation testing instead. All behaviour described in this report is checked by the automated test
+suite, which anyone can re-run with <code>build.bat</code>.</p>
+
+<h2><span class="num">16</span>Conclusion and future work</h2>
+<p>MiniPC-8 grew from an eight-instruction proposal into a small but complete computer. It has a 32-instruction CPU with a
+microprogram-style decoder, flags taken from the x86 hardware, interrupts that behave like a real processor's, peripherals, a
+toolchain and a front panel that makes every step visible, and it runs a real game. Writing the CPU in assembly made the
+connection between the two levels concrete: our machine's carry flag <i>is</i> the x86 carry flag, our function-pointer dispatch
+<i>is</i> the cdecl convention applied by hand. The verification work, a golden model with mutation testing, gives us confidence
+that the machine does exactly what its specification says.</p>
+<p>Natural next steps would be a timer interrupt (enabling a small pre-emptive scheduler demo), 16-bit addressing for larger
+programs, macros and include files in the assembler, a cycle-accurate clock model, and a sound port.</p>
+</section>
+
+<!-- ============================== APPENDICES ============================== -->
+<section>
+<div style="break-inside: avoid">
+<h2>Appendix A — Opcode table</h2>
+<p style="font-size:9pt">Format: <code>Opcode, Byte1, Byte2</code>. Opcodes 01h–0Bh and FFh are the original version-1 encodings,
+unchanged. Opcodes 00h and 20h–FEh are invalid.</p>
+<div class="two" style="gap:10pt">
+<table style="font-size:8.2pt">
+  <tr><th>Op</th><th>Assembly</th><th>Effect</th></tr>
+  <tr><td>01</td><td><code>MOVI Rd, imm</code></td><td>Rd = imm</td></tr>
+  <tr><td>02</td><td><code>ADD Rd, Rs</code></td><td>Rd = Rd + Rs; Z, C</td></tr>
+  <tr><td>03</td><td><code>SUB Rd, Rs</code></td><td>Rd = Rd − Rs; Z, C = borrow</td></tr>
+  <tr><td>04</td><td><code>LOAD Rd, [addr]</code></td><td>Rd = RAM[addr]</td></tr>
+  <tr><td>05</td><td><code>STORE Rs, [addr]</code></td><td>RAM[addr] = Rs</td></tr>
+  <tr><td>06</td><td><code>JNZ target</code></td><td>if Z = 0: PC = target</td></tr>
+  <tr><td>07</td><td><code>OUT Rs</code></td><td>output Rs</td></tr>
+  <tr><td>08</td><td><code>PUSH Rs</code></td><td>SP −= 1; RAM[SP] = Rs</td></tr>
+  <tr><td>09</td><td><code>POP Rd</code></td><td>Rd = RAM[SP]; SP += 1</td></tr>
+  <tr><td>0A</td><td><code>CALL target</code></td><td>push PC + 1; PC = target</td></tr>
+  <tr><td>0B</td><td><code>RET</code></td><td>PC = pop</td></tr>
+  <tr><td>0C</td><td><code>MOV Rd, Rs</code></td><td>Rd = Rs</td></tr>
+  <tr><td>0D</td><td><code>LDR Rd, [Rs]</code></td><td>Rd = RAM[Rs]</td></tr>
+  <tr><td>0E</td><td><code>STR Rs, [Rd]</code></td><td>RAM[Rd] = Rs (Byte1 = Rs)</td></tr>
+  <tr><td>0F</td><td><code>IN Rd, port</code></td><td>0: key (cleared), 1: random, else 0</td></tr>
+  <tr><td>10</td><td><code>AND Rd, Rs</code></td><td>Rd &amp;= Rs; Z, C = 0</td></tr>
+</table>
+<table style="font-size:8.2pt">
+  <tr><th>Op</th><th>Assembly</th><th>Effect</th></tr>
+  <tr><td>11</td><td><code>OR Rd, Rs</code></td><td>Rd |= Rs; Z, C = 0</td></tr>
+  <tr><td>12</td><td><code>XOR Rd, Rs</code></td><td>Rd ^= Rs; Z, C = 0</td></tr>
+  <tr><td>13</td><td><code>CMP Rd, Rs</code></td><td>flags of Rd − Rs only</td></tr>
+  <tr><td>14</td><td><code>SHL Rd</code></td><td>Rd &lt;&lt;= 1; C = old bit 7</td></tr>
+  <tr><td>15</td><td><code>SHR Rd</code></td><td>Rd &gt;&gt;= 1; C = old bit 0</td></tr>
+  <tr><td>16</td><td><code>ADDI Rd, imm</code></td><td>Rd += imm; Z, C</td></tr>
+  <tr><td>17</td><td><code>ANDI Rd, imm</code></td><td>Rd &amp;= imm; Z, C = 0</td></tr>
+  <tr><td>18</td><td><code>CMPI Rd, imm</code></td><td>flags of Rd − imm only</td></tr>
+  <tr><td>19</td><td><code>JMP target</code></td><td>PC = target</td></tr>
+  <tr><td>1A</td><td><code>JZ target</code></td><td>if Z = 1</td></tr>
+  <tr><td>1B</td><td><code>JC target</code></td><td>if C = 1 (unsigned &lt;)</td></tr>
+  <tr><td>1C</td><td><code>JNC target</code></td><td>if C = 0 (unsigned ≥)</td></tr>
+  <tr><td>1D</td><td><code>EI target</code></td><td>vector = target; IE = 1</td></tr>
+  <tr><td>1E</td><td><code>DI</code></td><td>IE = 0</td></tr>
+  <tr><td>1F</td><td><code>IRET</code></td><td>pop FLAGS; pop PC; IE = 1</td></tr>
+  <tr><td>FF</td><td><code>HALT</code></td><td>stop; PC unchanged</td></tr>
+</table>
+</div>
+</div>
+
+<h2>Appendix B — Build and run</h2>
+<table>
+  <tr><th>Command</th><th>Purpose</th></tr>
+  <tr><td><code>build.bat</code></td><td>Assemble, compile and run every test (needs the Visual Studio 2022 C++ tools)</td></tr>
+  <tr><td><code>build\minipc.exe</code></td><td>Front panel; the programs in <code>programs\*.bin</code> are listed and chosen with 1–9, 0</td></tr>
+  <tr><td><code>build\minipc.exe programs\snake.bin</code></td><td>Start with a given program</td></tr>
+  <tr><td><code>build\minipc.exe --run programs\add.bin</code></td><td>Print an execution trace instead of the panel (Appendix C)</td></tr>
+  <tr><td><code>build\minipc.exe --bench</code></td><td>Performance test (Section 11)</td></tr>
+  <tr><td><code>python tools\mpcasm.py programs\sort.mpc --list</code></td><td>Assemble one program and print its listing</td></tr>
+</table>
+<p style="font-size:9pt">Panel keys: <kbd>S</kbd> step · <kbd>R</kbd> run / pause · <kbd>↑</kbd><kbd>↓</kbd> select a ROM line ·
+<kbd>B</kbd> breakpoint · <kbd>+</kbd>/<kbd>−</kbd> speed · <kbd>T</kbd> reset · <kbd>0</kbd>–<kbd>9</kbd> program ·
+<kbd>Q</kbd> quit. While a program runs, other keys go to the MiniPC keyboard. Use a terminal of at least 120 × 30 characters.</p>
+
+<div style="break-inside: avoid">
+<h2>Appendix C — Execution trace of <code>add.mpc</code></h2>
+<p style="font-size:9pt">Output of <code>minipc.exe --run programs\add.bin</code>. It matches the example table in our proposal
+row by row; <code>test_core.c</code> checks every row.</p>
+<pre>PC  MACHINE    INSTRUCTION         R0  R1  R2  R3  Z C  SP  OUT
+00  01 00 05   MOVI R0, 5           5   0   0   0   0 0  E0
+01  01 01 03   MOVI R1, 3           5   3   0   0   0 0  E0
+02  02 00 01   ADD R0, R1           8   3   0   0   0 0  E0
+03  05 00 10   STORE R0, [10h]      8   3   0   0   0 0  E0
+04  04 02 10   LOAD R2, [10h]       8   3   8   0   0 0  E0
+05  07 02 00   OUT R2               8   3   8   0   0 0  E0  8
+06  FF 00 00   HALT                 8   3   8   0   0 0  E0
+OUTPUT: 8
+STATUS: HALTED  PC=06h  CYCLES=7</pre>
+</div>
+</section>
+</body>
+</html>

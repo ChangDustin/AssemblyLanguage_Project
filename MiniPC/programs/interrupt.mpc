@@ -1,0 +1,72 @@
+; interrupt.mpc — 中斷示範：主程式不停數數；按任何鍵 → 鍵盤中斷 → ISR 移動游標點、顯示按鍵代碼 → IRET 回去繼續數
+; 主程式把 R2:R3 當 16-bit 計數器：低 byte 滿 256 時 ADDI 設 C = 1，再把進位加到高 byte，畫在 CRT 最下面一列。
+; 單步觀察：中斷發生時 PC 跳到 isr、堆疊多了「返回位址 + FLAGS」、IE 變 0；IRET 後全部還原。
+; 為什麼 FLAGS 一定要保存？中斷可能剛好發生在 ADDI 和 JNC 之間，ISR 裡的 CMPI 會改掉 C；
+; IRET 把 C 還原，主程式的 JNC 才不會判斷錯。
+KBD  EQU 0
+VRAM EQU 0E0h
+DOT  EQU 80h            ; 游標位置 (0–143，CRT 上面 9 列)
+
+    MOVI R0, 0
+    CALL plot
+    EI   isr            ; 打開鍵盤中斷，中斷向量 = isr
+count:
+    ADDI R3, 1          ; 低 byte + 1，從 FFh 繞回 00h 時 C = 1
+    STORE R3, [VRAM+19]
+    JNC  count          ; STORE 不改旗標
+    ADDI R2, 1          ; 進位加到高 byte
+    STORE R2, [VRAM+18]
+    JMP  count
+
+isr:                    ; 硬體已經推入 PC、FLAGS，並關閉中斷 (IE = 0)
+    PUSH R0             ; 保存主程式的暫存器，跟 x86 的中斷處理程式一樣
+    PUSH R1
+    PUSH R2
+    PUSH R3
+    IN   R0, KBD        ; 讀走按鍵 → 中斷請求消失
+    OUT  R0             ; 7 段顯示器：按鍵代碼（方向鍵 1–4，字母是 ASCII）
+    LOAD R0, [DOT]
+    CALL erase
+    ADDI R0, 1          ; 游標往右一格，走完 9 列回到左上角
+    CMPI R0, 144
+    JC   isr_draw
+    MOVI R0, 0
+isr_draw:
+    STORE R0, [DOT]
+    CALL plot
+    POP  R3
+    POP  R2
+    POP  R1
+    POP  R0
+    IRET                ; 彈出 FLAGS、PC，重新開中斷 → 主程式從被打斷的地方繼續
+
+; ---- 像素副程式（同 snake.mpc）：R0 = 位置 (y*16 + x)，R0 不變，R1–R3 會被改掉 ----
+locate:                 ; R1 = VRAM 位址 E0h + pos/8，R2 = 遮罩 80h >> (pos mod 8)
+    MOV  R1, R0
+    SHR  R1
+    SHR  R1
+    SHR  R1
+    ADDI R1, VRAM
+    MOV  R3, R0
+    ANDI R3, 7
+    MOVI R2, 80h        ; MOVI 不改旗標：Z 還是 ANDI 的結果
+    JZ   located
+shift:
+    SHR  R2
+    ADDI R3, -1
+    JNZ  shift
+located:
+    RET
+plot:                   ; 點亮
+    CALL locate
+    LDR  R3, [R1]
+    OR   R3, R2
+    STR  R3, [R1]
+    RET
+erase:                  ; 熄滅（OR 再 XOR = 清掉那個 bit）
+    CALL locate
+    LDR  R3, [R1]
+    OR   R3, R2
+    XOR  R3, R2
+    STR  R3, [R1]
+    RET

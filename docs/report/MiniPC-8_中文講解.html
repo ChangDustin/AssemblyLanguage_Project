@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>MiniPC-8 中文講解</title>
+<style>
+  @page { size: A4; margin: 17mm 17mm 18mm 17mm;
+          @bottom-center { content: counter(page); font: 9pt "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif; color: #7a8394; } }
+  @page :first { @bottom-center { content: none; } }
+  :root { --ink: #1d2330; --muted: #5b6576; --rule: #d5dae3; --accent: #0e7c86; --amber: #d9961a;
+          --asm-bg: #fff4dc; --asm: #c9850f; --c-bg: #e6f0fb; --c: #3a78c2; --py-bg: #e8f6ec; --py: #2e9a55; }
+  /* JhengHei for Chinese, but Edge PDFs store JhengHei's 齊 as the radical U+2FD1, so that one character comes from YaHei. */
+  @font-face { font-family: "ZhFix"; src: local("Microsoft YaHei"); font-weight: 100 500; unicode-range: U+9F4A; }
+  @font-face { font-family: "ZhFix"; src: local("Microsoft YaHei Bold"); font-weight: 600 900; unicode-range: U+9F4A; }
+  /* Fonts: YaHei, not JhengHei (Edge PDFs store JhengHei's 齊 as the radical U+2FD1); Consolas, not Cascadia Mono (variable font, embedded as Type 3). */
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; color: var(--ink); font: 10pt/1.75 "ZhFix", "Microsoft JhengHei", sans-serif; }
+  h1, h2, h3, .sans, table, figcaption, .stat, .cover-meta { font-family: "ZhFix", "Segoe UI", "Microsoft JhengHei", sans-serif; }
+  h2 { font-size: 15pt; color: var(--accent); margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.2pt solid var(--accent);
+       break-after: avoid; }
+  h2 .num { color: var(--amber); margin-right: 6pt; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  p code, li code, td code { white-space: nowrap; }   /* keep "LDR Rd,[Rs]" in one piece */
+  .isa code { display: inline-block; margin: 0 4pt 2pt 0; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 2.5pt; }
+  code, pre, .mono { font-family: Consolas, "Courier New", "ZhFix", "Microsoft JhengHei", monospace; font-size: 8.3pt; }
+  code { background: #f1f3f6; padding: 0 2.5pt; border-radius: 2pt; }
+  pre { background: #1d2330; color: #e7ebf2; padding: 7pt 9pt; border-radius: 4pt; line-height: 1.38; margin: 4pt 0 9pt;
+        white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+  pre .c { color: #8fa1b8; } pre .k { color: #f5c26b; } pre .l { color: #7fd1d8; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.35; margin: 4pt 0 10pt; break-inside: avoid; }
+  th { text-align: left; background: #eef2f6; color: var(--ink); font-weight: 600; border-bottom: 1pt solid #9aa5b5; padding: 3pt 5pt; }
+  td { border-bottom: 0.6pt solid var(--rule); padding: 2.6pt 5pt; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  figure { margin: 6pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; border-radius: 3pt; border: 0.6pt solid #2a3140; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 4pt; line-height: 1.4; }
+  figcaption b { color: var(--ink); }
+  .tag { display: inline-block; font: 600 7.4pt "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif; padding: 0 4pt; border-radius: 2pt; border: 0.6pt solid; }
+  .asm { background: var(--asm-bg); color: #8a5a06; border-color: var(--asm); }
+  .cl  { background: var(--c-bg); color: #24518a; border-color: var(--c); }
+  .py  { background: var(--py-bg); color: #1f6e3c; border-color: var(--py); }
+  .note { border-left: 3pt solid var(--amber); background: #fbf7ee; padding: 5pt 9pt; margin: 6pt 0 10pt; font-size: 9.4pt; break-inside: avoid; }
+  kbd { font: 600 8pt "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif; border: 0.6pt solid #9aa5b5; border-bottom-width: 1.4pt; border-radius: 2pt;
+        padding: 0 3pt; background: #f7f8fa; }
+  .page-break { break-before: page; }
+  @media screen {
+    html { background: #e7eaef; }
+    body { width: 210mm; margin: 16px auto; padding: 17mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+    .page-break { margin-top: 24mm; }
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+  .zh { font-family: "Microsoft YaHei", sans-serif; white-space: nowrap; }
+
+  /* cover */
+  .badge { display: inline-block; background: var(--amber); color: #1d2330; font: 700 10pt "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif;
+           padding: 2pt 8pt; border-radius: 3pt; letter-spacing: 0.5pt; }
+  .cover h1 { font-size: 34pt; line-height: 1.05; margin: 10pt 0 4pt; color: var(--ink); letter-spacing: -0.5pt; }
+  .cover .sub { font: 400 14pt "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif; color: var(--muted); margin: 0 0 14pt; }
+  .cover-meta { font-size: 10pt; color: var(--muted); margin-bottom: 10pt; }
+  .team { width: auto; min-width: 60%; font-size: 10pt; margin: 2pt 0 14pt; }
+  .team td { border-bottom: 0.6pt solid var(--rule); padding: 3pt 10pt 3pt 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt; margin: 12pt 0 0; }
+  .stat { border: 0.8pt solid var(--rule); border-top: 2.4pt solid var(--accent); border-radius: 3pt; padding: 6pt 8pt; }
+  .stat b { display: block; font-size: 17pt; color: var(--ink); line-height: 1.15; }
+  .stat span { font-size: 8.4pt; color: var(--muted); line-height: 1.3; display: block; }
+  .toc { columns: 2; font: 9.4pt/1.6 "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif; margin: 4pt 0 0; padding-left: 16pt; }
+
+  .cover h1 { font-size: 30pt; }
+  .toc { columns: 2; }
+  .part { font: 700 17pt "Microsoft JhengHei", sans-serif; color: #fff; background: var(--accent); padding: 6pt 12pt; border-radius: 3pt; margin: 18pt 0 4pt; }
+  .page-break.part { margin-top: 0; }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6pt; margin: 4pt 0 10pt; }
+  .flow div { border: 0.8pt solid var(--rule); border-top: 2.4pt solid var(--amber); border-radius: 3pt; padding: 4pt 6pt; font-size: 9pt; line-height: 1.4; }
+  .flow span { display: block; color: var(--muted); font-size: 8.2pt; }
+  td { line-height: 1.5; }
+</style>
+</head>
+<body>
+<!-- ============================== 封面 ============================== -->
+<section class="cover">
+  <div><span class="badge">MiniPC-8</span></div>
+  <h1>MiniPC-8 中文講解</h1>
+  <p class="sub">這台電腦怎麼運作，以及我們怎麼一步一步把它做出來</p>
+  <table class="team">
+    <tr><td colspan="2"><b>成員 A</b></td><td>組長：CPU 核心、中斷、前面板、驗證、整合</td></tr>
+    <tr><td colspan="2"><b>成員 B</b></td><td>ALU、記憶體與周邊、工具鏈（組譯器、載入器、反組譯器）</td></tr>
+  </table>
+  <figure style="margin:0">
+    <img src="img/panel_add.png" alt="MiniPC-8 前面板">
+    <figcaption><b>MiniPC-8 的前面板</b>：剛執行完 <code>ADD R0, R1</code>。暫存器的 LED、ALU 用二進位算出 5 + 3、亮起的匯流排燈，以及這一步「抓取 → 解碼 → 執行」的文字說明。</figcaption>
+  </figure>
+  <div class="note" style="margin-top:12pt">
+    <b>一句話介紹：</b>我們用 <b>x86 組合語言</b>「做」出一台 8 位元電腦（CPU、ALU、記憶體、鍵盤、亂數、中斷），
+    C 只負責把它<b>畫出來給人看</b>，Python 負責<b>把程式翻譯成它看得懂的機器碼</b>。
+    這份講解分兩部分：第一部分說明它怎麼運作，第二部分說明我們怎麼一步一步做完。
+  </div>
+</section>
+
+<section class="page-break">
+<h2 style="margin-top:0">目錄</h2>
+<ol class="toc">
+  <li>先看全貌：一台電腦有哪些零件</li>
+  <li>一條指令的一生：從文字到 LED</li>
+  <li>CPU 會的 32 條指令</li>
+  <li>控制單元：用「解碼 ROM」指揮</li>
+  <li>中斷：CPU 怎麼被鍵盤打斷</li>
+  <li>周邊：螢幕、7 段顯示器、亂數</li>
+  <li>前面板：怎麼看這台電腦</li>
+  <li>示範程式</li>
+  <li>怎麼證明它是對的</li>
+  <li>第一步：企劃書</li>
+  <li>第二步：先定規格和介面</li>
+  <li>第三步：v1 能跑的電腦</li>
+  <li>第四步：分工與組員任務包</li>
+  <li>第五步：做成像實體電腦的面板</li>
+  <li>第六步：v2 大升級</li>
+  <li>第七步：驗證，和途中遇到的問題</li>
+  <li>第八步：報告、文件與單一 exe</li>
+  <li>還沒做完的事</li>
+</ol>
+
+<p class="part">第一部分　這台電腦怎麼運作</p>
+
+<h2><span class="num">1</span>先看全貌：一台電腦有哪些零件</h2>
+<p>課本上的電腦是「抓取 → 解碼 → 執行」一直循環，但這個循環平常看不到。我們的目標是做一台<b>小到可以完全看懂</b>、
+而且<b>每一步都看得見</b>的電腦，並且電腦本身要用組合語言寫。</p>
+<p>我們給自己定了一條規則：<b>機器是組合語言，其他語言只能「看」它或「準備程式」給它。</b>
+下圖顏色代表語言：橘色是 x86 組合語言（MASM），藍色是 C，綠色是 Python。</p>
+<figure>
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="12">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#5b6576"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+  <!-- toolchain -->
+  <text x="15" y="14" font-weight="600" fill="#5b6576" font-size="11">TOOLCHAIN</text>
+  <rect x="15" y="22" width="140" height="30" rx="4" fill="#f5f6f8" stroke="#8a94a6"/><text x="85" y="41" text-anchor="middle">.mpc source text</text>
+  <line x1="85" y1="52" x2="85" y2="68" stroke="#5b6576" marker-end="url(#a)"/>
+  <rect x="15" y="70" width="140" height="36" rx="4" fill="#e8f6ec" stroke="#2e9a55"/><text x="85" y="86" text-anchor="middle" font-weight="600">mpcasm.py</text><text x="85" y="100" text-anchor="middle" font-size="10.5">two-pass assembler</text>
+  <line x1="85" y1="106" x2="85" y2="122" stroke="#5b6576" marker-end="url(#a)"/>
+  <rect x="15" y="124" width="140" height="30" rx="4" fill="#f5f6f8" stroke="#8a94a6"/><text x="85" y="143" text-anchor="middle">.bin machine code</text>
+  <line x1="85" y1="154" x2="85" y2="170" stroke="#5b6576" marker-end="url(#a)"/>
+  <rect x="15" y="172" width="140" height="22" rx="4" fill="#e6f0fb" stroke="#3a78c2"/><text x="85" y="187" text-anchor="middle" font-weight="600">loader.c → ROM_Load</text>
+  <line x1="85" y1="194" x2="85" y2="204" stroke="#5b6576" marker-end="url(#a)"/>
+  <!-- CPU -->
+  <rect x="185" y="14" width="415" height="160" rx="6" fill="#fffaf0" stroke="#c9850f" stroke-width="1.6"/>
+  <text x="197" y="33" font-weight="700" font-size="13">CPU</text><text x="230" y="33" fill="#8a5a06" font-size="11">x86 assembly (MASM)</text>
+  <rect x="197" y="44" width="228" height="118" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="208" y="62" font-weight="600">Control unit — CPU.asm</text>
+  <text x="208" y="82" font-size="11">1. interrupt check (IE and IRQ?)</text>
+  <text x="208" y="99" font-size="11">2. fetch  ROM[PC] → IR</text>
+  <text x="208" y="116" font-size="11">3. decode  Opcode → decode ROM row</text>
+  <text x="208" y="133" font-size="11">4. execute  jump to the row's handler</text>
+  <text x="208" y="152" font-size="10.5" fill="#5b6576">stack, CALL/RET, EI/DI/IRET, errors</text>
+  <rect x="437" y="44" width="153" height="54" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="447" y="61" font-weight="600">ALU — ALU.asm</text><text x="447" y="78" font-size="10.5">7 operations</text><text x="447" y="92" font-size="10.5">Z, C via SETZ / SETC</text>
+  <rect x="437" y="108" width="153" height="54" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="447" y="125" font-weight="600">Registers.asm</text><text x="447" y="142" font-size="10.5">R0–R3  PC  IR  SP</text><text x="447" y="156" font-size="10.5">Z  C  IE  vector</text>
+  <!-- panel -->
+  <text x="625" y="14" font-weight="600" fill="#5b6576" font-size="11">OBSERVER</text>
+  <rect x="625" y="22" width="160" height="104" rx="4" fill="#e6f0fb" stroke="#3a78c2"/>
+  <text x="635" y="42" font-weight="600">Front panel — monitor.c</text>
+  <text x="635" y="60" font-size="10.5">LEDs, bus lamps, RTL lines</text>
+  <text x="635" y="75" font-size="10.5">ROM / RAM views, CRT, 7-seg</text>
+  <text x="635" y="90" font-size="10.5">step · run · turbo · breakpoints</text>
+  <text x="635" y="112" font-weight="600" font-size="11">disasm.c</text><text x="700" y="112" font-size="10.5">bytes → text</text>
+  <line x1="625" y1="74" x2="603" y2="74" stroke="#3a78c2" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="612" y="148" font-size="10" fill="#3a78c2">reads state through</text><text x="612" y="161" font-size="10" fill="#3a78c2">minipc.h (extern)</text>
+  <!-- bus -->
+  <rect x="15" y="206" width="770" height="24" rx="3" fill="#1d2330"/>
+  <text x="400" y="222" text-anchor="middle" fill="#ffffff" font-size="11.5">System interface (cdecl): Fetch · ReadRAM · WriteRAM · ROM_Load · Output · IN ports · IRQ — Constants.inc / minipc.h</text>
+  <line x1="392" y1="174" x2="392" y2="206" stroke="#5b6576" stroke-width="1.6"/>
+  <!-- memory and I/O -->
+  <line x1="90" y1="230" x2="90" y2="256" stroke="#5b6576" stroke-width="1.6"/>
+  <line x1="320" y1="230" x2="320" y2="256" stroke="#5b6576" stroke-width="1.6"/>
+  <line x1="700" y1="230" x2="700" y2="256" stroke="#5b6576" stroke-width="1.6"/>
+  <rect x="30" y="256" width="120" height="96" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="90" y="278" text-anchor="middle" font-weight="600">ROM</text><text x="90" y="297" text-anchor="middle" font-size="10.5">256 × 3 bytes</text>
+  <text x="90" y="312" text-anchor="middle" font-size="10.5">program only</text><text x="90" y="338" text-anchor="middle" font-size="10.5" fill="#8a5a06">Memory.asm</text>
+  <rect x="170" y="256" width="300" height="96" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="180" y="278" font-weight="600">RAM 256 bytes</text><text x="460" y="278" text-anchor="end" font-size="10.5" fill="#8a5a06">Memory.asm</text>
+  <rect x="180" y="290" width="92" height="30" fill="#ffffff" stroke="#c9850f"/><text x="226" y="309" text-anchor="middle" font-size="10.5">00–BF data</text>
+  <rect x="272" y="290" width="76" height="30" fill="#f6e8ff" stroke="#c9850f"/><text x="310" y="309" text-anchor="middle" font-size="10.5">C0–DF stack</text>
+  <rect x="348" y="290" width="76" height="30" fill="#e3f9e5" stroke="#c9850f"/><text x="386" y="309" text-anchor="middle" font-size="10.5">E0–F3 VRAM</text>
+  <rect x="424" y="290" width="36" height="30" fill="#ffffff" stroke="#c9850f"/><text x="442" y="309" text-anchor="middle" font-size="10">F4–FF</text>
+  <text x="180" y="340" font-size="10.5" fill="#5b6576">VRAM is drawn as the 16 × 10 CRT (bit 7 = left pixel)</text>
+  <rect x="490" y="256" width="295" height="96" rx="4" fill="#fff4dc" stroke="#c9850f"/>
+  <text x="500" y="278" font-weight="600">I/O</text><text x="775" y="278" text-anchor="end" font-size="10.5" fill="#8a5a06">IO.asm</text>
+  <rect x="500" y="290" width="86" height="50" rx="3" fill="#ffffff" stroke="#c9850f"/><text x="543" y="310" text-anchor="middle" font-size="10.5">Keyboard</text><text x="543" y="326" text-anchor="middle" font-size="10">IN port 0</text>
+  <rect x="595" y="290" width="86" height="50" rx="3" fill="#ffffff" stroke="#c9850f"/><text x="638" y="310" text-anchor="middle" font-size="10.5">LFSR random</text><text x="638" y="326" text-anchor="middle" font-size="10">IN port 1</text>
+  <rect x="690" y="290" width="86" height="50" rx="3" fill="#ffffff" stroke="#c9850f"/><text x="733" y="310" text-anchor="middle" font-size="10.5">Output buffer</text><text x="733" y="326" text-anchor="middle" font-size="10">OUT → 7-seg</text>
+  <path d="M 543 290 L 543 182 L 560 182 L 560 176" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#r)"/>
+  <text x="549" y="250" font-size="10.5" font-weight="600" fill="#c0392b">IRQ</text>
+  <!-- legend -->
+  <rect x="15" y="372" width="12" height="12" fill="#fff4dc" stroke="#c9850f"/><text x="33" y="382" font-size="11">x86 assembly (MASM)</text>
+  <rect x="170" y="372" width="12" height="12" fill="#e6f0fb" stroke="#3a78c2"/><text x="188" y="382" font-size="11">C</text>
+  <rect x="215" y="372" width="12" height="12" fill="#e8f6ec" stroke="#2e9a55"/><text x="233" y="382" font-size="11">Python</text>
+  <text x="785" y="382" text-anchor="end" font-size="11" fill="#5b6576">Every arrow through the dark bar is a cdecl function call</text>
+</svg>
+<figcaption><b>圖 1　架構。</b>CPU 從不直接碰其他模組的陣列，只呼叫它們提供的函式（中間的黑色系統介面），所以每個模組都可以單獨替換、單獨測試。鍵盤的「有按鍵在等」訊號同時就是中斷請求線（IRQ）。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:22%">零件</th><th style="width:12%">語言</th><th>用生活比喻</th><th>實際上</th></tr>
+  <tr><td>控制單元 <code>CPU.asm</code></td><td><span class="tag asm">MASM</span></td><td>樂團指揮</td><td>決定下一步做什麼：抓指令、查表、跳到對應的執行程式</td></tr>
+  <tr><td>ALU <code>ALU.asm</code></td><td><span class="tag asm">MASM</span></td><td>計算機</td><td>加、減、AND、OR、XOR、左移、右移，順便算出 Z、C 旗標</td></tr>
+  <tr><td>暫存器 <code>Registers.asm</code></td><td><span class="tag asm">MASM</span></td><td>手邊的便條紙</td><td>R0–R3 四個 8 位元暫存器，加上 PC、IR、SP、旗標</td></tr>
+  <tr><td>ROM <code>Memory.asm</code></td><td><span class="tag asm">MASM</span></td><td>食譜書（只能讀）</td><td>放程式，最多 256 條指令，每條 3 bytes</td></tr>
+  <tr><td>RAM <code>Memory.asm</code></td><td><span class="tag asm">MASM</span></td><td>256 格的記事本</td><td>放資料、堆疊和螢幕畫面（VRAM）</td></tr>
+  <tr><td>I/O <code>IO.asm</code></td><td><span class="tag asm">MASM</span></td><td>眼睛、嘴巴、骰子</td><td>鍵盤控制器、亂數產生器、輸出（7 段顯示器）</td></tr>
+  <tr><td>前面板 <code>monitor.c</code></td><td><span class="tag cl">C</span></td><td>玻璃外殼</td><td>把電腦內部狀態畫成 LED、燈號、螢幕；只看不改</td></tr>
+  <tr><td>載入器、反組譯器</td><td><span class="tag cl">C</span></td><td>搬運工、翻譯員</td><td>把 .bin 檔放進 ROM；把機器碼翻回文字給人看</td></tr>
+  <tr><td>組譯器 <code>mpcasm.py</code></td><td><span class="tag py">Python</span></td><td>翻譯員</td><td>把我們寫的組合語言文字翻成機器碼 .bin</td></tr>
+</table>
+<p><b>為什麼要切這麼細？</b>每個模組只透過固定的函式介面溝通（圖中間那條黑色的「系統介面」），
+CPU 不會直接碰別人的陣列。這樣兩個人可以分開寫、分開測試，最後再接起來。</p>
+
+<h3>記憶體怎麼分配（哈佛架構）</h3>
+<p>程式和資料分開放，像很多單晶片一樣：程式在 ROM，CPU 只能讀，所以程式不會被自己蓋掉。
+PC（程式計數器）存的是「第幾條指令」（0–255），抓指令時乘以 3 就是 byte 位址。</p>
+<table>
+  <tr><th style="width:26%">位置</th><th>用途</th></tr>
+  <tr><td>ROM，256 × 3 bytes</td><td>程式，從 .bin 檔載入</td></tr>
+  <tr><td>RAM <code>00h–BFh</code></td><td>一般資料（192 bytes）</td></tr>
+  <tr><td>RAM <code>C0h–DFh</code></td><td>堆疊，32 bytes，往下長：SP = <code>E0h</code> 代表空，<code>C0h</code> 代表滿</td></tr>
+  <tr><td>RAM <code>E0h–F3h</code></td><td>VRAM：20 bytes = 16 × 10 個像素，直接顯示在面板的 CRT 螢幕上</td></tr>
+  <tr><td>RAM <code>F4h–FFh</code></td><td>一般資料</td></tr>
+  <tr><td>I/O port 0、1</td><td>port 0 = 鍵盤（讀了就清掉），port 1 = 亂數產生器</td></tr>
+</table>
+
+<h2><span class="num">2</span>一條指令的一生：從文字到 LED</h2>
+<p>用最簡單的 <code>add.mpc</code>（企劃書裡 5 + 3 的例子）走一遍完整流程：</p>
+<div class="flow">
+  <div><b>① 寫程式</b><span>add.mpc（文字）</span></div>
+  <div><b>② 組譯</b><span>mpcasm.py → add.bin</span></div>
+  <div><b>③ 載入</b><span>loader.c → ROM</span></div>
+  <div><b>④ 執行</b><span>CPU_Step（組合語言）</span></div>
+  <div><b>⑤ 顯示</b><span>monitor.c 畫面板</span></div>
+</div>
+<div class="two">
+<div>
+<h3 style="margin-top:4pt">① 我們寫的程式</h3>
+<pre>    MOVI  R0, 5       <span class="c">; R0 = 5</span>
+    MOVI  R1, 3       <span class="c">; R1 = 3</span>
+    ADD   R0, R1      <span class="c">; R0 = 8（ALU 算）</span>
+    STORE R0, [10h]   <span class="c">; RAM[10h] = 8</span>
+    LOAD  R2, [10h]   <span class="c">; R2 = RAM[10h]</span>
+    OUT   R2          <span class="c">; 輸出 8</span>
+    HALT</pre>
+</div>
+<div>
+<h3 style="margin-top:4pt">② 組譯後的機器碼</h3>
+<p>每條指令固定 3 bytes：<code>操作碼, 參數1, 參數2</code>。例如 <code>MOVI R0, 5</code> 變成 <code>01 00 05</code>：
+01 是 MOVI 的編號，00 是 R0，05 是數字 5。</p>
+<p>組譯器跑兩輪：第一輪記下每個標籤（label）在第幾條，第二輪才把跳躍目標填進去，所以程式可以跳到後面才出現的標籤。</p>
+</div>
+</div>
+<h3>④ CPU 執行一步（<code>CPU_Step</code>）在做什麼</h3>
+<ol>
+  <li><b>檢查中斷：</b>中斷有開（IE = 1）而且鍵盤有按鍵在等？有的話先去處理中斷（第 5 節）。</li>
+  <li><b>抓取（Fetch）：</b>從 ROM 第 PC 條讀出 3 bytes 放進 IR（指令暫存器）。</li>
+  <li><b>解碼（Decode）：</b>用操作碼去查「解碼 ROM」，查到這條指令該怎麼做（第 4 節）。</li>
+  <li><b>執行（Execute）：</b>跳到對應的程式，需要計算就呼叫 ALU，然後 PC 加一（跳躍指令則改 PC）。</li>
+</ol>
+<p>下面是整個程式一步一步執行的追蹤表（<code>minipc.exe --run programs\add.bin</code> 印出來的），
+每一行都跟企劃書裡手算的表格一模一樣：</p>
+<pre>PC  MACHINE    INSTRUCTION         R0  R1  R2  R3  Z C  SP  OUT
+00  01 00 05   MOVI R0, 5           5   0   0   0   0 0  E0
+01  01 01 03   MOVI R1, 3           5   3   0   0   0 0  E0
+02  02 00 01   ADD R0, R1           8   3   0   0   0 0  E0
+03  05 00 10   STORE R0, [10h]      8   3   0   0   0 0  E0
+04  04 02 10   LOAD R2, [10h]       8   3   8   0   0 0  E0
+05  07 02 00   OUT R2               8   3   8   0   0 0  E0  8
+06  FF 00 00   HALT                 8   3   8   0   0 0  E0
+OUTPUT: 8
+STATUS: HALTED  PC=06h  CYCLES=7</pre>
+
+<h2><span class="num">3</span>CPU 會的 32 條指令</h2>
+<table>
+  <tr><th style="width:18%">類別</th><th>指令</th><th style="width:30%">說明</th></tr>
+  <tr><td>搬資料</td><td class="isa"><code>MOVI</code><code>MOV</code><code>LOAD</code><code>STORE</code><code>LDR</code><code>STR</code></td><td><code>LDR Rd,[Rs]</code> 用暫存器當指標，才能處理陣列</td></tr>
+  <tr><td>算術 / 邏輯</td><td class="isa"><code>ADD</code><code>SUB</code><code>AND</code><code>OR</code><code>XOR</code><code>CMP</code><code>ADDI</code><code>ANDI</code><code>CMPI</code></td><td><code>CMP</code> 就是「不寫回結果的 SUB」，只留下旗標</td></tr>
+  <tr><td>移位</td><td class="isa"><code>SHL</code><code>SHR</code></td><td>被移出去的那個位元放進 C 旗標</td></tr>
+  <tr><td>跳躍</td><td class="isa"><code>JMP</code><code>JZ</code><code>JNZ</code><code>JC</code><code>JNC</code></td><td>看 Z、C 旗標決定要不要跳</td></tr>
+  <tr><td>堆疊 / 副程式</td><td class="isa"><code>PUSH</code><code>POP</code><code>CALL</code><code>RET</code></td><td><code>CALL</code> 把返回位址推進堆疊</td></tr>
+  <tr><td>輸入 / 輸出</td><td class="isa"><code>IN</code><code>OUT</code></td><td>讀鍵盤或亂數；輸出到 7 段顯示器</td></tr>
+  <tr><td>中斷</td><td class="isa"><code>EI</code><code>DI</code><code>IRET</code></td><td>開中斷並設定中斷程式位址、關中斷、從中斷返回</td></tr>
+  <tr><td>控制</td><td class="isa"><code>HALT</code></td><td>停機</td></tr>
+</table>
+<h3>兩個旗標：Z 和 C</h3>
+<ul>
+  <li><b>Z（Zero）：</b>結果是 0 就設成 1。</li>
+  <li><b>C（Carry）：</b>加法有進位、減法有借位、移位移出 1，就設成 1。</li>
+</ul>
+<p><b>這是整個專案最能展現「懂 x86」的地方：</b>我們不是自己用 if 去判斷有沒有進位，
+而是讓 x86 真的做一次加法，再用 x86 指令 <code>SETZ</code> / <code>SETC</code> 直接從 x86 的 EFLAGS 暫存器把旗標抄過來。
+所以 MiniPC-8 的旗標跟真正的 x86 一模一樣。結果很實用：<code>CMP a, b</code> 之後，<code>JZ</code> 代表 a = b，
+<code>JC</code> 代表 a &lt; b（無號數），<code>JNC</code> 代表 a ≥ b。</p>
+<h3>出錯時怎麼辦</h3>
+<p>遇到不認識的操作碼、暫存器編號超過 3、PC 跑出程式範圍、堆疊溢位或不足，CPU 就停下來並設定錯誤碼。
+PC 停在出錯的那條指令上，其他狀態都不改，所以面板上看得到到底哪裡錯。</p>
+
+<h2><span class="num">4</span>控制單元：用「解碼 ROM」指揮</h2>
+<p>最直覺的寫法是一個超長的 switch：操作碼是 1 就做 MOVI、是 2 就做 ADD……。v1 我們用的是跳躍表，
+v2 改成真正 CPU 會用的做法：<b>解碼 ROM（微程式控制）</b>。</p>
+<p>每個操作碼對應表裡的一列「控制字」，一列 12 bytes，寫著三件事：</p>
+<table>
+  <tr><th style="width:22%">欄位</th><th>意思</th></tr>
+  <tr><td><code>exec</code></td><td>要跳去哪一段執行程式</td></tr>
+  <tr><td><code>alu</code></td><td>要呼叫 ALU 的哪個函式（函式指標；0 代表不用 ALU）</td></tr>
+  <tr><td><code>ctl</code></td><td>四個控制位元：第一個參數是不是暫存器、第二個參數是暫存器還是常數、要不要把結果寫回</td></tr>
+</table>
+<p>好處是：11 條 ALU 指令（ADD、SUB、AND、CMP、ADDI……）<b>共用同一段執行程式</b>，差別只在表裡那一列。
+<code>CMP</code> 跟 <code>SUB</code> 唯一的不同就是「寫回」那個位元沒開。新增指令也只要在表裡加一列。</p>
+<div class="note"><b>組合語言細節（被問到可以講）：</b>CPU 把參數放在 <code>EBX</code>、<code>ESI</code>、<code>EDI</code>，
+因為依照 cdecl 呼叫慣例，這三個暫存器呼叫別的函式之後一定還在。每次呼叫 ALU 都是用函式指標
+<code>call [ebx].alu</code>，參數自己 push、自己清堆疊；測試程式會檢查每個函式都有把這些暫存器保存好。</div>
+
+<h2><span class="num">5</span>中斷：CPU 怎麼被鍵盤打斷</h2>
+<p>中斷就像你在寫作業時電話響了：先記下寫到哪，去接電話，講完再回來接著寫。MiniPC-8 的流程：</p>
+<ol>
+  <li>程式先執行 <code>EI 標籤</code>：設定「中斷程式在哪裡」並打開中斷（IE = 1）。</li>
+  <li>使用者按下方向鍵，鍵盤控制器亮起「KEY WAITING」，等於發出中斷請求（IRQ）。</li>
+  <li>CPU <b>在兩條指令之間</b>檢查到 IRQ：把<b>目前的 PC 和旗標推進堆疊</b>、關掉中斷，跳到中斷程式。</li>
+  <li>中斷程式用 <code>IN R0, 0</code> 讀走按鍵（讀了就清掉請求），做該做的事。</li>
+  <li><code>IRET</code>：從堆疊拿回旗標和 PC、重新打開中斷，主程式從被打斷的地方繼續，完全沒感覺。</li>
+</ol>
+<figure>
+  <img src="img/interrupt.png" alt="中斷進入時的前面板">
+  <figcaption><b>中斷剛發生的瞬間</b>（<code>interrupt.mpc</code>）：面板顯示「INTERRUPT」，IRQ 燈亮，
+  RAM 的 DEh–DFh 被標成剛寫入，那就是被推進堆疊的 PC 和旗標。</figcaption>
+</figure>
+<p><b>跟 x86 比較：</b>概念跟 x86 的 <code>INT</code> / <code>IRET</code> 一樣。有一個小差異：x86 的 <code>STI</code> 開中斷後會等一條指令才生效，
+我們的 <code>EI</code> 是立刻生效（我們的規格這樣定，測試也照這樣驗證）。
+另外 <code>IRET</code> 會先檢查堆疊裡真的有 2 bytes 才動手，避免 CPU 改到一半才發現出錯。</p>
+
+<h2><span class="num">6</span>周邊：螢幕、7 段顯示器、亂數</h2>
+<ul>
+  <li><b>CRT 螢幕（16 × 10）：</b>RAM 的 E0h–F3h 就是畫面。程式只要 <code>STORE</code> 到那裡，畫面就變。
+  第 <i>y</i> 列第 <i>x</i> 個點在第 <code>E0h + (y·16 + x)/8</code> 個 byte，最左邊的點是最高位元。</li>
+  <li><b>7 段顯示器：</b><code>OUT R</code> 把數字送出去，顯示最後一次輸出的值，下方也會記錄全部輸出。</li>
+  <li><b>亂數產生器：</b><code>IN R, 1</code> 讀亂數。它是 8 位元的線性回饋移位暫存器（LFSR），
+  是真的數位電路常見的做法，255 個數一輪。種子固定，所以結果可以重現，測試才能檢查排序程式一定輸出 42。</li>
+  <li><b>鍵盤：</b>面板把方向鍵等按鍵交給鍵盤控制器，<code>IN R, 0</code> 讀取，讀完就清掉。</li>
+</ul>
+
+<h2><span class="num">7</span>前面板：怎麼看這台電腦</h2>
+<p>前面板模仿 1970 年代的實體電腦：深灰機殼、紅色 LED、匯流排指示燈、綠色 CRT、紅色 7 段顯示器。
+它用 C 寫，在一般終端機裡執行，<b>只讀取</b> CPU 的狀態，不會改變它。</p>
+<table>
+  <tr><th style="width:24%">區域</th><th>看什麼</th></tr>
+  <tr><td>REGISTERS</td><td>R0–R3 每個位元一顆 LED，旁邊有十六進位和十進位</td></tr>
+  <tr><td>ALU</td><td>上一個運算的直式計算（二進位），和 Z、C、IE 燈</td></tr>
+  <tr><td>CONTROL UNIT</td><td>PC、IR、SP 和狀態（READY、RUNNING、HALTED、錯誤）</td></tr>
+  <tr><td>BUS</td><td>這一步用到哪些匯流排：FETCH、ALU、MEM RD、MEM WR、STACK、I/O、JUMP、IRQ</td></tr>
+  <tr><td>說明列</td><td>用一句話解釋剛剛那一步的抓取、解碼、執行（例如 <code>R0 ← R0 + R1 = 5 + 3 = 8</code>）</td></tr>
+  <tr><td>ROM / RAM</td><td>程式（反組譯成文字，可設中斷點）和 256 bytes 記憶體；剛寫入、堆疊、VRAM 用不同顏色</td></tr>
+  <tr><td>CRT、7 段顯示器</td><td>16 × 10 畫面和最後一次輸出的數字</td></tr>
+</table>
+<table>
+  <tr><th style="width:24%">按鍵</th><th>功能</th></tr>
+  <tr><td><kbd>S</kbd></td><td>單步：執行一條指令</td></tr>
+  <tr><td><kbd>R</kbd></td><td>連續執行 / 暫停</td></tr>
+  <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>調速度：每步 1 秒到每秒 10 萬條指令（加速模式）</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd>、<kbd>B</kbd></td><td>選一條指令、設中斷點</td></tr>
+  <tr><td><kbd>T</kbd></td><td>重設（暫存器、RAM 清零，程式保留）</td></tr>
+  <tr><td><kbd>1</kbd>–<kbd>9</kbd>、<kbd>0</kbd></td><td>切換示範程式</td></tr>
+  <tr><td><kbd>Q</kbd></td><td>離開；程式執行中，方向鍵等按鍵會送給 MiniPC 的鍵盤</td></tr>
+</table>
+<p><b>加速模式怎麼做到流暢：</b>終端機沒辦法一秒重畫幾千次，所以我們把「模擬速度」和「畫面更新」分開：
+畫面固定每秒 30 張，每一張之間跑一批指令（批次大小依速度調整）。整個畫面先組在緩衝區裡再一次輸出，所以不會閃爍。</p>
+
+<h2><span class="num">8</span>示範程式</h2>
+<table>
+  <tr><th>程式</th><th class="n">指令數</th><th>展示什麼</th><th>輸出</th></tr>
+  <tr><td><code>add</code></td><td class="n">7</td><td>企劃書的 5 + 3 範例</td><td>8</td></tr>
+  <tr><td><code>countdown</code></td><td class="n">6</td><td>迴圈：SUB 設定 Z，JNZ 重複</td><td>3 2 1</td></tr>
+  <tr><td><code>heart</code></td><td class="n">37</td><td>用 STORE 在 VRAM 畫愛心</td><td>圖案</td></tr>
+  <tr><td><code>subroutine</code></td><td class="n">19</td><td>CALL / RET；副程式用 PUSH / POP 保存暫存器</td><td>12 30</td></tr>
+  <tr><td><code>sort</code></td><td class="n">74</td><td>亂數長條圖 + 泡沫排序：指標、比較、像素遮罩</td><td>交換 42 次</td></tr>
+  <tr><td><code>interrupt</code></td><td class="n">52</td><td>鍵盤中斷；用 C 旗標做出 16 位元計數器</td><td>按鍵碼</td></tr>
+  <tr><td><code>snake</code></td><td class="n">145</td><td>貪食蛇：v2 的所有功能一起用上</td><td>分數</td></tr>
+</table>
+<div class="two" style="grid-template-columns: 29% 1fr">
+  <figure style="margin-top:0">
+    <img src="img/sort_crt.png" alt="排序結果">
+    <figcaption><b>sort</b> 排完後：CRT 上長條由短到長，7 段顯示器顯示交換了 42 次。</figcaption>
+  </figure>
+  <div>
+    <p><b>貪食蛇怎麼用我們的指令寫：</b></p>
+    <ul>
+      <li>蛇身：RAM 裡 64 格的環狀佇列，頭尾用 <code>ANDI 63</code> 繞回開頭。</li>
+      <li>轉向：方向鍵觸發中斷，中斷程式只記下新方向（不能直接掉頭）。</li>
+      <li>穿牆：往上走就是加 −16，用 C 旗標判斷有沒有走出畫面，出去了就繞到另一邊。</li>
+      <li>食物：用亂數找一個空位放食物；吃到時蛇變長、分數加一。</li>
+      <li>撞到自己：畫新的頭之前，先用 <code>AND</code> 檢查那一點是不是已經亮著；撞到就關中斷、用 <code>XOR FFh</code> 把整個畫面反白。</li>
+    </ul>
+  </div>
+</div>
+
+<h2><span class="num">9</span>怎麼證明它是對的</h2>
+<p>「程式跑起來沒當」不等於「CPU 是對的」。我們用了四層驗證，<code>build.bat</code> 一鍵全部跑完：</p>
+<table>
+  <tr><th style="width:24%">測試</th><th class="n" style="width:12%">數量</th><th>檢查什麼</th></tr>
+  <tr><td><code>test_core.c</code></td><td class="n">138 項</td><td>整台電腦：企劃書手算的範例、每條指令、堆疊、中斷、錯誤情況、cdecl 暫存器保存、貪食蛇冒煙測試</td></tr>
+  <tr><td><code>test_b.c</code></td><td class="n">123 項</td><td>組員負責的模組驗收：記憶體、I/O、ALU、載入器、反組譯器</td></tr>
+  <tr><td><code>test_mpcasm.py</code></td><td class="n">13 項</td><td>組譯器：編碼、標籤、常數、運算式、錯誤訊息</td></tr>
+  <tr><td><code>test_fuzz.c</code></td><td class="n">100 萬條</td><td>差分模糊測試（下面說明）</td></tr>
+  <tr><td>示範程式</td><td class="n">4 個</td><td>add = 8、countdown = 3 2 1、subroutine = 12 30、sort = 42</td></tr>
+</table>
+<h3>黃金模型差分模糊測試</h3>
+<p>我們另外用 C 寫了一顆<b>參考 CPU（黃金模型）</b>，只照規格書寫，不看組合語言版。
+然後隨機產生 5,173 個程式、共 1,001,003 條指令（包含 82,260 次中斷和 4,297 次錯誤停機），
+讓兩顆 CPU 一起跑，<b>每一步比對所有暫存器、旗標、記憶體</b>。結果：<b>0 個不一致</b>。</p>
+<h3>變異測試：測試本身真的抓得到 bug 嗎？</h3>
+<p>一個從來不會失敗的測試，什麼都證明不了。所以我們故意在 CPU 的副本裡一次植入一個真實的 bug（例如 JC 看錯旗標、
+CMP 把結果寫回、IRET 忘記重開中斷、SHR 寫成算術右移……共 8 種），模糊測試<b>8 個全部抓到</b>，
+每個都在 2,173 到 56,096 條指令內就發現，遠少於 100 萬條。</p>
+<h3>效能</h3>
+<p><code>minipc.exe --bench</code> 量到每秒約 1 億條指令（約 100 MIPS）；1978 年的 Intel 8086 大約是 0.33 MIPS。</p>
+
+<p class="part page-break">第二部分　我們怎麼一步一步做完的</p>
+<div class="steps">
+
+<h2><span class="num">10</span>第一步：企劃書</h2>
+<p>企劃書定的是一台很小的電腦：<b>8 條指令</b>（MOVI、ADD、SUB、LOAD、STORE、JNZ、OUT、HALT）、<b>只有一個 Z 旗標</b>、
+4 個暫存器、256 bytes RAM，外加三個選配：VRAM 螢幕、堆疊、組譯器。企劃書裡還有一張 5 + 3 的手算執行表，
+後來變成我們的第一個測試。</p>
+
+<h2><span class="num">11</span>第二步：先定規格和介面</h2>
+<p>兩個人寫同一台電腦，最怕最後接不起來。所以動手前先把「合約」寫死：</p>
+<ul>
+  <li><code>SPEC.md</code>：每條指令的編碼和行為、旗標規則、錯誤處理、.bin 檔格式。</li>
+  <li><code>Constants.inc</code>（組合語言用）和 <code>minipc.h</code>（C 用）：同一份常數和函式原型，兩邊共用。</li>
+  <li>所有模組之間都用 cdecl 呼叫慣例的函式溝通，誰都不直接碰別人的資料。</li>
+</ul>
+
+<h2><span class="num">12</span>第三步：v1 能跑的電腦</h2>
+<ul>
+  <li>先寫 CPU 控制單元和暫存器（組合語言），用跳躍表做解碼。</li>
+  <li>組員的模組先放<b>暫代版</b>，保證主專案隨時是一台能 Demo 的完整電腦。</li>
+  <li>企劃書的三個選配全部做完：VRAM、堆疊（PUSH、POP、CALL、RET，指令變成 12 條）、組譯器。</li>
+  <li>寫第一批測試，第一個就是企劃書的 5 + 3 表格。</li>
+  <li>寫好 <code>build.bat</code>：一個指令完成組譯、編譯、連結和所有測試。</li>
+</ul>
+
+<h2><span class="num">13</span>第四步：分工與組員任務包</h2>
+<p>原則：<b>有清楚介面、可以單獨測試的模組都分給組員</b>；組長留下 CPU 核心、畫面、驗證和整合。</p>
+<table>
+  <tr><th style="width:15%"></th><th>成員 A（組長）</th><th>成員 B</th></tr>
+  <tr><td>組合語言</td><td><code>CPU.asm</code>（控制單元、解碼 ROM、堆疊、中斷）、<code>Registers.asm</code>、<code>Constants.inc</code></td><td><code>Memory.asm</code>、<code>IO.asm</code>（輸出、VRAM、鍵盤、亂數）、<code>ALU.asm</code></td></tr>
+  <tr><td>C</td><td><code>monitor.c</code>（前面板）、<code>test_core.c</code>、<code>test_fuzz.c</code></td><td><code>loader.c</code>、<code>disasm.c</code></td></tr>
+  <tr><td>Python 等</td><td><code>build.bat</code>、<code>integrate.py</code>、<code>pack.py</code></td><td><code>mpcasm.py</code>（組譯器）</td></tr>
+  <tr><td>示範程式</td><td>add、countdown、heart、subroutine、sort、interrupt、snake</td><td>multiply、draw、fibonacci</td></tr>
+</table>
+<ul>
+  <li><b>組員任務包</b>：每個任務（T1–T7，v2 再加 T2+、T3+、T5+、T6+）都有骨架、提示和現成的驗收測試，
+  附自我測試腳本和 <code>pack.py</code>（檢查格式並打包繳交用的 zip）。</li>
+  <li><b>整合工具 <code>integrate.py</code></b>：安全解壓組員交回的 zip → 備份 → 換上 → 跑完全部測試 → 沒過就自動還原。</li>
+  <li>一開始分工比較偏組長，後來把更多可以拆開的模組（ALU、I/O、載入器、反組譯器、組譯器）交給組員，重寫了一次任務包。</li>
+</ul>
+
+<h2><span class="num">14</span>第五步：做成像實體電腦的面板</h2>
+<p>第一版畫面只是文字表格，看起來不像電腦。我們把它改成實體電腦的前面板：每個位元一顆 LED、匯流排指示燈、
+CRT 螢幕、7 段顯示器、一句話的抓取 / 解碼 / 執行說明。顏色用 256 色碼，不受終端機配色影響；
+整頁先組在緩衝區再一次輸出，避免閃爍。</p>
+
+<h2><span class="num">15</span>第六步：v2 大升級</h2>
+<p>v1 能動之後，我們發現它有三個觀感問題：<b>太簡陋、不夠吸引、看起來太容易</b>。
+診斷結果是：問題不在介面，而是「這台電腦能做的事太少、證明它是對的證據太少」。所以做了第二版：</p>
+<table>
+  <tr><th style="width:30%">升級</th><th>為什麼</th></tr>
+  <tr><td>指令 12 → 32 條，5 種定址模式</td><td>能寫陣列、指標、比大小，才能寫真正的程式。舊的編碼全部不變（向下相容）</td></tr>
+  <tr><td>C 旗標，Z / C 取自 x86 EFLAGS</td><td>能做無號數比較、多位元組運算；最能展現懂 x86</td></tr>
+  <tr><td>跳躍表 → 解碼 ROM + 函式指標 ALU</td><td>微程式控制的觀念，也用到 MASM 的 <code>STRUCT</code></td></tr>
+  <tr><td>鍵盤 + 中斷（EI、DI、IRET）</td><td>組合語言課的核心觀念；有輸入才算電腦，不是計算機</td></tr>
+  <tr><td>LFSR 亂數產生器</td><td>遊戲和排序需要隨機資料</td></tr>
+  <tr><td>加速模式（每秒最多 10 萬條）</td><td>遊戲才玩得動</td></tr>
+  <tr><td>組譯器加上 EQU 常數、運算式、負數</td><td>工具鏈像真的組譯器</td></tr>
+  <tr><td>sort、interrupt、snake 三個新程式</td><td>Demo 亮點：我們的 CPU 上跑著我們自己寫的遊戲</td></tr>
+  <tr><td>黃金模型模糊測試 + 變異測試</td><td>回答「你怎麼知道 CPU 是對的」</td></tr>
+</table>
+<p>也有刻意<b>不做</b>的：Windows 視窗版（跟組合語言無關、風險高）、作業系統和快取（企劃書明訂不建議）、
+管線化（6 分鐘講不清楚也難驗證）、生命遊戲（16 × 10 太小，程式會超過 256 條）。</p>
+
+<h2><span class="num">16</span>第七步：驗證，和途中遇到的問題</h2>
+<ul>
+  <li><b>錯的是測試，不是 CPU：</b>第一版「關中斷」測試是按鍵 → <code>EI</code> → <code>DI</code>，預期不會中斷，結果 CPU 中斷了。
+  查了才發現依我們的規格這是對的（EI 立刻生效，不像 x86 的 STI 會延遲一條），於是修正測試並寫進文件。</li>
+  <li><b>中斷返回要「全有或全無」：</b>IRET 如果先拿回旗標才發現堆疊不夠，CPU 會改到一半。改成先檢查堆疊深度再動手。</li>
+  <li><b>文字遊戲的畫面：</b>終端機重畫太慢，改成固定 30 fps、每張畫面之間跑一批指令。</li>
+  <li><b>字元寬度和顏色：</b>色碼和方框字元會讓字串長度算錯，面板自己計算可見寬度；
+  還修了一個標籤顏色被前一顆 LED 染色的 bug。</li>
+  <li><b>中文 Windows 的整合問題：</b>演練組員任務包時發現，Windows 用 Big5 寫日期和編譯訊息，打包腳本把測試紀錄當成錯誤。
+  在發給組員前就修好了。教訓：<b>要測流程，不只測程式。</b></li>
+  <li><b>證明測試本身：</b>做了變異測試之後才知道，「0 個失敗」只有在看過同一個測試故意失敗之後才有意義。</li>
+</ul>
+
+<h2><span class="num">17</span>第八步：報告、文件與單一 exe</h2>
+<ul>
+  <li><b>英文 Demo 報告</b>（<code>report\MiniPC-8_Report.pdf</code>，15 頁）：架構圖、程式碼解說、截圖、測試數據。
+  中途修過字型（某些字型在 PDF 裡會把「齊」存成部首字元，複製出來變亂碼）和窄視窗的排版。</li>
+  <li><b>中文詳細介紹</b>（<code>專案詳細介紹.md</code>）：逐段解說每個模組，附老師可能追問的問答。</li>
+  <li><b>單一執行檔</b>：<code>make_exe.bat</code> 先跑完全部測試，再把 7 個示範程式直接編進 exe，
+  產生一個 159 KB 的 <code>MiniPC-8.exe</code>，拿到任何 Windows 電腦點兩下就能跑，不用安裝任何東西。</li>
+</ul>
+
+<h3>AI 工具在這個專案裡做了什麼</h3>
+<p>開發環境是 Visual Studio 2022（ml.exe 組譯 MASM、cl.exe 編譯 C）、Python 3、Windows Terminal。
+Anthropic 的 Claude 協助規劃、實作、測試設計、程式碼審查和撰寫文件。OpenAI 的 Codex 寫了組譯器的第一版和堆疊指令擴充，
+並做了兩次唯讀審查：組合語言部分沒有找到錯誤，畫面找到 5 個小問題、測試有幾個漏洞，都已修正。
+v2 的第三次審查因為 Codex 帳號不支援指定的模型沒有跑成，v2 的正確性改由模糊測試和變異測試把關。</p>
+
+<h2><span class="num">18</span>還沒做完的事</h2>
+<ul>
+  <li><b>整合組員的版本：</b>組員交回 zip 後執行 <code>python integrate.py MiniPC_B_&lt;學號&gt;.zip</code>，
+  通過全部測試才會換上，失敗會自動還原。換上後要重新截圖、重印報告。</li>
+  <li><b>親手玩一次貪食蛇：</b>自動冒煙測試會一邊隨機按方向鍵一邊跑約 96 萬條指令、不出錯，但還沒有人用真的方向鍵玩過，Demo 前請確認手感。</li>
+  <li><b>Demo 彩排至少兩次：</b>照 6 分鐘腳本：架構 → 單步 add → 中斷 → sort → 貪食蛇 → 數字總結。</li>
+</ul>
+</div>
+</section>
+
+</body>
+</html>

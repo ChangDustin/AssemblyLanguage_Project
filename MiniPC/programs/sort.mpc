@@ -1,0 +1,98 @@
+; sort.mpc — 泡沫排序視覺化：16 根隨機高度 (1–10) 的長條，排序過程即時畫在 CRT 上
+; 用到 v2 新指令：IN（亂數 port）、LDR / STR（暫存器當指標走訪陣列）、CMP + JNC（比大小）、
+; SHR（算像素遮罩）、OR / XOR（點亮 / 熄滅單一像素）、EQU 常數與 [VRAM+18] 這種位址運算。
+; 亂數產生器開機種子固定 → 每次結果一樣，build.bat 會檢查輸出的交換次數。
+RND   EQU 1
+VRAM  EQU 0E0h
+SWAPS EQU 10h           ; 陣列 A[0..15] 放在 RAM 00h–0Fh
+DIRTY EQU 11h           ; 這一輪有沒有交換過
+LIMIT EQU 12h           ; 這一輪比到第幾個（最大的會沉到最後，下一輪少比一個）
+
+    MOVI R0, 0
+fill:                   ; A[i] = 1 + 亂數 (0–9)
+    IN   R1, RND
+    ANDI R1, 0Fh
+    CMPI R1, 10
+    JNC  fill           ; 10–15：重抽（JNC = 沒有借位 = R1 >= 10）
+    ADDI R1, 1
+    STR  R1, [R0]
+    CALL draw_col
+    ADDI R0, 1
+    CMPI R0, 16
+    JNZ  fill
+
+    MOVI R0, 15
+    STORE R0, [LIMIT]
+pass:
+    MOVI R0, 0
+    STORE R0, [DIRTY]
+inner:                  ; R0 = i：比較 A[i] 和 A[i+1]
+    LDR  R1, [R0]
+    ADDI R0, 1
+    LDR  R2, [R0]
+    CMP  R2, R1         ; A[i+1] - A[i]：借位 C = 1 代表 A[i+1] < A[i]
+    JNC  no_swap
+    STR  R1, [R0]       ; 交換
+    ADDI R0, -1
+    STR  R2, [R0]
+    CALL draw_col       ; 重畫這兩根長條
+    ADDI R0, 1
+    CALL draw_col
+    LOAD R3, [SWAPS]
+    ADDI R3, 1
+    STORE R3, [SWAPS]
+    STORE R3, [DIRTY]   ; 非 0 = 這一輪有交換
+no_swap:
+    LOAD R3, [LIMIT]
+    CMP  R0, R3
+    JNZ  inner
+    ADDI R3, -1         ; 下一輪少比一個
+    STORE R3, [LIMIT]
+    JZ   done           ; STORE 不改旗標：Z 還是 ADDI 的結果
+    LOAD R3, [DIRTY]
+    CMPI R3, 0
+    JNZ  pass           ; 有交換 → 再一輪；沒有 → 已經排好了
+done:
+    LOAD R0, [SWAPS]
+    OUT  R0             ; 交換次數
+    HALT
+
+; draw_col：把第 R0 根長條（高度 A[R0]）畫在 CRT 第 R0 行，所有暫存器都會還原
+draw_col:
+    PUSH R0
+    PUSH R1
+    PUSH R2
+    PUSH R3
+    LDR  R1, [R0]       ; R1 = 高度
+    MOV  R2, R0
+    ANDI R2, 7          ; 在 byte 裡是第幾個像素（bit 7 = 最左邊）
+    MOVI R3, 80h        ; MOVI 不改旗標：Z 還是 ANDI 的結果
+    JZ   mask_ok
+mask:
+    SHR  R3             ; 遮罩右移一格 = 往右一個像素
+    ADDI R2, -1
+    JNZ  mask
+mask_ok:
+    SHR  R0             ; 位址 = 最下面一列 (F2h) + 左半 / 右半 (x / 8)
+    SHR  R0
+    SHR  R0
+    ADDI R0, VRAM+18
+row:                    ; 由下往上：還有高度就點亮，否則熄滅
+    LDR  R2, [R0]
+    OR   R2, R3
+    CMPI R1, 0
+    JZ   off
+    ADDI R1, -1
+    JMP  put
+off:
+    XOR  R2, R3         ; 先 OR 再 XOR = 把這個 bit 清成 0
+put:
+    STR  R2, [R0]
+    ADDI R0, -2         ; 往上一列
+    CMPI R0, VRAM
+    JNC  row            ; 還沒超過第 0 列
+    POP  R3
+    POP  R2
+    POP  R1
+    POP  R0
+    RET

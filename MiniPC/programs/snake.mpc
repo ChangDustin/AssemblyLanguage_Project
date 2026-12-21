@@ -1,0 +1,195 @@
+; snake.mpc — 貪食蛇：方向鍵控制，吃到食物變長，分數顯示在 7 段顯示器
+; 用到 v2 的所有新能力：
+;   鍵盤中斷改方向（EI / IRET）、IN 讀亂數放食物、LDR / STR 把蛇身存成環狀佇列、
+;   SHR 算像素遮罩、OR / XOR / AND 畫點 / 擦點 / 碰撞偵測、ADDI + JC / JNC 處理穿牆。
+; 建議速度 20k 指令/秒：監控程式先按 + 調到 20k/s 再按 R 執行（Esc 暫停）。
+KBD   EQU 0
+RND   EQU 1
+UP    EQU 1
+DOWN  EQU 2
+LEFT  EQU 3
+RIGHT EQU 4
+VRAM  EQU 0E0h
+HEAD  EQU 80h           ; 蛇身是環狀佇列：RAM 00h–3Fh 存每一節的位置 (y*16 + x)
+TAIL  EQU 81h           ; HEAD / TAIL = 頭、尾在佇列裡的索引
+DIR   EQU 82h           ; 目前方向（中斷服務程式會改它）
+LAST  EQU 83h           ; 上一步實際走的方向（用來禁止直接迴轉）
+FOOD  EQU 84h
+SCORE EQU 85h
+
+    MOVI R0, 66         ; 起始三節：第 4 列 x = 2, 3, 4，往右走
+    STORE R0, [0]
+    CALL plot
+    MOVI R0, 67
+    STORE R0, [1]
+    CALL plot
+    MOVI R0, 68
+    STORE R0, [2]
+    CALL plot
+    MOVI R0, 2
+    STORE R0, [HEAD]    ; TAIL、SCORE 開機時 RAM 就是 0
+    MOVI R0, RIGHT
+    STORE R0, [DIR]
+    CALL place_food
+    MOVI R0, 0
+    OUT  R0             ; 分數 0
+    EI   isr            ; 打開鍵盤中斷，中斷向量 = isr
+
+loop:
+    MOVI R2, 6          ; 延遲 6 x 256 圈 ≈ 3100 條指令（20k/s 時每秒走 6 步）
+delay:
+    MOVI R1, 0
+spin:
+    ADDI R1, -1
+    JNZ  spin
+    ADDI R2, -1
+    JNZ  delay
+
+    LOAD R1, [HEAD]
+    LDR  R0, [R1]       ; R0 = 頭的位置
+    LOAD R1, [DIR]
+    STORE R1, [LAST]
+    CMPI R1, UP
+    JZ   go_up
+    CMPI R1, DOWN
+    JZ   go_down
+    CMPI R1, LEFT
+    JZ   go_left
+    MOV  R2, R0         ; 往右：x = 15 就從左邊出來
+    ANDI R2, 15
+    CMPI R2, 15
+    JZ   wrap_right
+    ADDI R0, 1
+    JMP  moved
+wrap_right:
+    ADDI R0, -15
+    JMP  moved
+go_left:
+    MOV  R2, R0
+    ANDI R2, 15         ; x = 0 就從右邊出來
+    JZ   wrap_left
+    ADDI R0, -1
+    JMP  moved
+wrap_left:
+    ADDI R0, 15
+    JMP  moved
+go_up:
+    ADDI R0, -16        ; 進位 C = 1 代表原本 y >= 1，沒有超出上緣
+    JC   moved
+    ADDI R0, 160        ; 從最下面一列出來
+    JMP  moved
+go_down:
+    ADDI R0, 16
+    CMPI R0, 160        ; 借位 C = 1 代表還在畫面裡 (< 160)
+    JC   moved
+    ADDI R0, 96         ; = -160：從最上面一列出來
+moved:                  ; R0 = 新的頭
+    LOAD R1, [FOOD]
+    CMP  R0, R1
+    JZ   eat
+    PUSH R0             ; 沒吃到：尾巴往前一格（擦掉最後一節）
+    LOAD R1, [TAIL]
+    LDR  R0, [R1]
+    CALL erase
+    LOAD R1, [TAIL]
+    ADDI R1, 1
+    ANDI R1, 63
+    STORE R1, [TAIL]
+    POP  R0
+    CALL test           ; 新的頭撞到自己了嗎？
+    JNZ  game_over
+    JMP  advance
+eat:                    ; 吃到：尾巴不動 = 長一節；分數 +1、放新食物
+    LOAD R1, [SCORE]
+    ADDI R1, 1
+    STORE R1, [SCORE]
+    OUT  R1
+    PUSH R0
+    CALL place_food
+    POP  R0
+advance:                ; 畫出新的頭，記進佇列
+    CALL plot
+    LOAD R1, [HEAD]
+    ADDI R1, 1
+    ANDI R1, 63         ; shortcut: 佇列 64 格，蛇長超過 64 節會蓋掉尾巴；要更長就加大佇列
+    STORE R1, [HEAD]
+    STR  R0, [R1]
+    JMP  loop
+
+game_over:              ; 撞到自己：關中斷、整個畫面反白，7 段顯示器停在最後分數
+    DI
+    MOVI R1, VRAM
+    MOVI R2, 0FFh
+flash:
+    LDR  R3, [R1]
+    XOR  R3, R2
+    STR  R3, [R1]
+    ADDI R1, 1
+    CMPI R1, VRAM+20
+    JNZ  flash
+    HALT
+
+; ---- 鍵盤中斷服務程式：進來時硬體已經推入 PC、FLAGS，並關閉中斷 ----
+isr:
+    PUSH R0
+    PUSH R1
+    IN   R0, KBD        ; 讀走按鍵，中斷請求跟著消失
+    CMPI R0, 5
+    JNC  isr_done       ; 不是方向鍵
+    LOAD R1, [LAST]
+    ADD  R1, R0
+    CMPI R1, 3          ; 上 + 下 = 3、左 + 右 = 7：不准直接迴轉
+    JZ   isr_done
+    CMPI R1, 7
+    JZ   isr_done
+    STORE R0, [DIR]
+isr_done:
+    POP  R1
+    POP  R0
+    IRET                ; 還原 FLAGS、回到被打斷的指令、重新開中斷
+
+; ---- 隨機找一個空格放食物 ----
+place_food:
+    IN   R0, RND
+    CMPI R0, 160
+    JNC  place_food     ; 超出 16 x 10 畫面，重抽
+    CALL test
+    JNZ  place_food     ; 被蛇身佔住了，重抽
+    STORE R0, [FOOD]
+    JMP  plot           ; 尾呼叫：plot 的 RET 直接回到 place_food 的呼叫者
+
+; ---- 像素副程式：R0 = 位置 (y*16 + x)，R0 不變，R1–R3 會被改掉 ----
+locate:                 ; R1 = VRAM 位址 E0h + pos/8，R2 = 遮罩 80h >> (pos mod 8)
+    MOV  R1, R0
+    SHR  R1
+    SHR  R1
+    SHR  R1
+    ADDI R1, VRAM
+    MOV  R3, R0
+    ANDI R3, 7
+    MOVI R2, 80h        ; MOVI 不改旗標：Z 還是 ANDI 的結果
+    JZ   located
+shift:
+    SHR  R2
+    ADDI R3, -1
+    JNZ  shift
+located:
+    RET
+plot:                   ; 點亮
+    CALL locate
+    LDR  R3, [R1]
+    OR   R3, R2
+    STR  R3, [R1]
+    RET
+erase:                  ; 熄滅（OR 再 XOR = 清掉那個 bit）
+    CALL locate
+    LDR  R3, [R1]
+    OR   R3, R2
+    XOR  R3, R2
+    STR  R3, [R1]
+    RET
+test:                   ; Z = 0 代表這格是亮的
+    CALL locate
+    LDR  R3, [R1]
+    AND  R3, R2
+    RET

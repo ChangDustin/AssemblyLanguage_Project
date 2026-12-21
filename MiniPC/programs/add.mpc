@@ -1,0 +1,8 @@
+; add.mpc — 企劃書第 4 頁示範：5 + 3，存到 RAM[10h]，再載入 R2 輸出
+    MOVI  R0, 5         ; R0 = 5
+    MOVI  R1, 3         ; R1 = 3
+    ADD   R0, R1        ; R0 = R0 + R1 = 8（ALU）
+    STORE R0, [10h]     ; RAM[10h] = 8
+    LOAD  R2, [10h]     ; R2 = RAM[10h]
+    OUT   R2            ; 輸出 8
+    HALT
