@@ -3,23 +3,23 @@
 組合語言期末專案。電腦本身（控制單元、ALU、暫存器、ROM / RAM、鍵盤、亂數、中斷）全部用 **x86 組合語言（MASM 32-bit）** 寫成；
 C 只負責把內部狀態畫成像實體電腦的前面板，Python 是這台電腦自己指令集的組譯器。
 
-[![MiniPC-8 Demo 影片](https://img.youtube.com/vi/Pn9rK7HaaDY/maxresdefault.jpg)](https://youtu.be/Pn9rK7HaaDY)
+[![MiniPC-8 Demo 影片](https://img.youtube.com/vi/1FDsncSBzpc/hqdefault.jpg)](https://youtu.be/1FDsncSBzpc)
 
 ## 成果
 
 | 成果 | 連結 |
 |---|---|
-| Demo 影片（YouTube，中文字幕＋配樂，約 6 分鐘） | https://youtu.be/Pn9rK7HaaDY |
+| Demo 影片（YouTube，英文報告＋實機示範，約 6 分鐘） | https://youtu.be/1FDsncSBzpc |
 | 執行檔（Windows，點兩下執行） | [MiniPC-8.exe](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8.exe) |
 | **使用說明書**（按鍵、面板說明、示範程式玩法、寫自己的程式） | [使用說明書.md](docs/使用說明書.md) |
-| 影片檔 | [MiniPC-8_demo.mp4](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8_demo.mp4) |
+| 影片檔 | [MiniPC-8_English_Talk.mp4](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8_English_Talk.mp4) |
 | 英文報告 | [MiniPC-8_Report.pdf](docs/report/MiniPC-8_Report.pdf) |
 | 中文講解（系統怎麼運作、怎麼一步步做完） | [MiniPC-8_中文講解.pdf](docs/report/MiniPC-8_中文講解.pdf) |
 | 專案詳細介紹 | [專案詳細介紹.md](docs/專案詳細介紹.md) |
 | 所有版本 | [Releases](https://github.com/ChangDustin/AssemblyLanguage_Project/releases) |
 
-影片內容：製作簡介 → 專案功能（開機自我測試、單步執行、迴圈與畫圖、鍵盤中斷、排序、貪食蛇、測試結果）→ 遇到的難題 → 心得。
-畫面都是程式實際執行的前面板；配樂是用程式合成的原創 8-bit 音樂。
+影片內容：英文簡報 — 動機 → 系統架構 → CPU 怎麼執行一條指令 → 鍵盤中斷 → 前面板 → 實機示範（5 + 3 單步執行、貪食蛇）→ 怎麼證明它是對的 → 遇到的難題 → 心得。
+示範片段都是程式實際執行的前面板畫面。
 
 ![前面板](docs/report/img/panel_add.png)
 
