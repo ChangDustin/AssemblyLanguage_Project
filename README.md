@@ -3,7 +3,7 @@
 組合語言期末專案。電腦本身（控制單元、ALU、暫存器、ROM / RAM、鍵盤、亂數、中斷）全部用 **x86 組合語言（MASM 32-bit）** 寫成；
 C 只負責把內部狀態畫成像實體電腦的前面板，Python 是這台電腦自己指令集的組譯器。
 
-**Demo 影片：** _（上傳後補上）_
+**Demo 影片：** https://youtu.be/N_lexwd5ruc （中文字幕，約 6 分鐘：製作簡介、專案功能、遇到的難題、心得）
 
 ![前面板](docs/report/img/panel_add.png)
 
