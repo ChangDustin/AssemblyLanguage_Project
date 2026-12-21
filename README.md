@@ -13,6 +13,8 @@ C 只負責把內部狀態畫成像實體電腦的前面板，Python 是這台�
 | 執行檔（Windows，點兩下執行） | [MiniPC-8.exe](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8.exe) |
 | **使用說明書**（按鍵、面板說明、示範程式玩法、寫自己的程式） | [使用說明書.md](docs/使用說明書.md) |
 | 影片檔 | [MiniPC-8_English_Talk.mp4](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8_English_Talk.mp4) |
+| 簡報（13 頁） | [MiniPC-8_Slides.pdf](docs/slides/MiniPC-8_Slides.pdf)、[MiniPC-8_Slides.pptx](docs/slides/MiniPC-8_Slides.pptx) |
+| 英文講稿（5 分鐘，兩人各講一半） | [MiniPC-8_Speech_EN.md](docs/slides/MiniPC-8_Speech_EN.md) |
 | 英文報告 | [MiniPC-8_Report.pdf](docs/report/MiniPC-8_Report.pdf) |
 | 中文講解（系統怎麼運作、怎麼一步步做完） | [MiniPC-8_中文講解.pdf](docs/report/MiniPC-8_中文講解.pdf) |
 | 專案詳細介紹 | [專案詳細介紹.md](docs/專案詳細介紹.md) |

@@ -65,6 +65,8 @@
   .stat b { display: block; font-size: 17pt; color: var(--ink); line-height: 1.15; }
   .stat span { font-size: 8.4pt; color: var(--muted); line-height: 1.3; display: block; }
   .toc { columns: 2; font: 9.4pt/1.6 "Segoe UI", sans-serif; margin: 4pt 0 0; padding-left: 16pt; }
+  .cover-link { font-family: "Segoe UI", "ZhFix", "Microsoft JhengHei", sans-serif; display: flex; align-items: center; gap: 9pt; font-size: 9.6pt; line-height: 1.5; margin: 0 0 10pt; }
+  .cover-link img { width: 46pt; height: 46pt; flex: none; }
 </style>
 </head>
 <body>
@@ -79,6 +81,7 @@
     <tr><td colspan="2"><b>Member B</b></td><td>ALU, memory &amp; peripherals, toolchain (assembler, loader, disassembler)</td></tr>
   </table>
   <p class="cover-meta">December 2026 · Windows / Visual Studio 2022 (MASM 32-bit, MSVC) · Python 3</p>
+  <div class="cover-link"><img src="img/qr_youtube.png" alt="QR code of the demo video"><span><b>Demo video</b> (YouTube, English talk): <a href="https://youtu.be/1FDsncSBzpc">https://youtu.be/1FDsncSBzpc</a><br><b>Source code</b>: <a href="https://github.com/ChangDustin/AssemblyLanguage_Project">github.com/ChangDustin/AssemblyLanguage_Project</a></span></div>
   <figure style="margin:0">
     <img src="img/panel_add.png" alt="MiniPC-8 front panel">
     <figcaption><b>The MiniPC-8 front panel</b> right after the CPU executed <code>ADD R0, R1</code>: register LEDs, the ALU working

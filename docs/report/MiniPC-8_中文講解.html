@@ -77,6 +77,8 @@
   .flow div { border: 0.8pt solid var(--rule); border-top: 2.4pt solid var(--amber); border-radius: 3pt; padding: 4pt 6pt; font-size: 9pt; line-height: 1.4; }
   .flow span { display: block; color: var(--muted); font-size: 8.2pt; }
   td { line-height: 1.5; }
+  .cover-link { display: flex; align-items: center; gap: 9pt; font-size: 9.6pt; line-height: 1.5; margin: 0 0 10pt; }
+  .cover-link img { width: 46pt; height: 46pt; flex: none; }
 </style>
 </head>
 <body>
@@ -89,6 +91,7 @@
     <tr><td colspan="2"><b>成員 A</b></td><td>組長：CPU 核心、中斷、前面板、驗證、整合</td></tr>
     <tr><td colspan="2"><b>成員 B</b></td><td>ALU、記憶體與周邊、工具鏈（組譯器、載入器、反組譯器）</td></tr>
   </table>
+  <div class="cover-link"><img src="img/qr_youtube.png" alt="Demo 影片 QR code"><span><b>Demo 影片</b>（YouTube，英文報告）：<a href="https://youtu.be/1FDsncSBzpc">https://youtu.be/1FDsncSBzpc</a><br><b>原始碼與製作流程</b>：<a href="https://github.com/ChangDustin/AssemblyLanguage_Project">github.com/ChangDustin/AssemblyLanguage_Project</a></span></div>
   <figure style="margin:0">
     <img src="img/panel_add.png" alt="MiniPC-8 前面板">
     <figcaption><b>MiniPC-8 的前面板</b>：剛執行完 <code>ADD R0, R1</code>。暫存器的 LED、ALU 用二進位算出 5 + 3、亮起的匯流排燈，以及這一步「抓取 → 解碼 → 執行」的文字說明。</figcaption>
