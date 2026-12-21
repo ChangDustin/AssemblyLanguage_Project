@@ -3,13 +3,28 @@
 組合語言期末專案。電腦本身（控制單元、ALU、暫存器、ROM / RAM、鍵盤、亂數、中斷）全部用 **x86 組合語言（MASM 32-bit）** 寫成；
 C 只負責把內部狀態畫成像實體電腦的前面板，Python 是這台電腦自己指令集的組譯器。
 
-**Demo 影片：** https://youtu.be/N_lexwd5ruc （中文字幕，約 6 分鐘：製作簡介、專案功能、遇到的難題、心得）
+[![MiniPC-8 Demo 影片](https://img.youtube.com/vi/Pn9rK7HaaDY/maxresdefault.jpg)](https://youtu.be/Pn9rK7HaaDY)
+
+## 成果
+
+| 成果 | 連結 |
+|---|---|
+| Demo 影片（YouTube，中文字幕＋配樂，約 6 分鐘） | https://youtu.be/Pn9rK7HaaDY |
+| 執行檔（Windows，點兩下執行） | [MiniPC-8.exe](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8.exe) |
+| 影片檔 | [MiniPC-8_demo.mp4](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8_demo.mp4) |
+| 英文報告 | [MiniPC-8_Report.pdf](docs/report/MiniPC-8_Report.pdf) |
+| 中文講解（系統怎麼運作、怎麼一步步做完） | [MiniPC-8_中文講解.pdf](docs/report/MiniPC-8_中文講解.pdf) |
+| 專案詳細介紹 | [專案詳細介紹.md](docs/專案詳細介紹.md) |
+| 所有版本 | [Releases](https://github.com/ChangDustin/AssemblyLanguage_Project/releases) |
+
+影片內容：製作簡介 → 專案功能（開機自我測試、單步執行、迴圈與畫圖、鍵盤中斷、排序、貪食蛇、測試結果）→ 遇到的難題 → 心得。
+畫面都是程式實際執行的前面板；配樂是用程式合成的原創 8-bit 音樂。
 
 ![前面板](docs/report/img/panel_add.png)
 
 ## 快速試用
 
-到 [Releases](../../releases) 下載 `MiniPC-8.exe`，在 Windows 上點兩下就能執行（7 個示範程式已內建，不用安裝任何東西；終端機至少 120 × 30）。
+下載上面的 `MiniPC-8.exe`，在 Windows 上點兩下就能執行（7 個示範程式已內建，不用安裝任何東西；終端機至少 120 × 30）。
 
 | 按鍵 | 功能 |
 |---|---|
