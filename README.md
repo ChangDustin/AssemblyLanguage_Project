@@ -11,6 +11,7 @@ C 只負責把內部狀態畫成像實體電腦的前面板，Python 是這台�
 |---|---|
 | Demo 影片（YouTube，中文字幕＋配樂，約 6 分鐘） | https://youtu.be/Pn9rK7HaaDY |
 | 執行檔（Windows，點兩下執行） | [MiniPC-8.exe](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8.exe) |
+| **使用說明書**（按鍵、面板說明、示範程式玩法、寫自己的程式） | [使用說明書.md](docs/使用說明書.md) |
 | 影片檔 | [MiniPC-8_demo.mp4](https://github.com/ChangDustin/AssemblyLanguage_Project/releases/latest/download/MiniPC-8_demo.mp4) |
 | 英文報告 | [MiniPC-8_Report.pdf](docs/report/MiniPC-8_Report.pdf) |
 | 中文講解（系統怎麼運作、怎麼一步步做完） | [MiniPC-8_中文講解.pdf](docs/report/MiniPC-8_中文講解.pdf) |
@@ -35,6 +36,8 @@ C 只負責把內部狀態畫成像實體電腦的前面板，Python 是這台�
 | `T` | 重設 |
 | `1`–`7` | 切換示範程式（add、countdown、heart、interrupt、snake、sort、subroutine） |
 | `Q` | 離開；程式執行中，方向鍵等按鍵會送給 MiniPC 的鍵盤（玩貪食蛇用） |
+
+完整的操作方式、面板每一塊的意思、怎麼寫自己的程式，請看 **[使用說明書](docs/使用說明書.md)**。
 
 ## 功能
 
